@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>스크립트 기반 음성 구간 편집기</title>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style>
+:root{
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --border: #e2e8f0;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --text: #1e293b;
+  --sub: #64748b;
+}
+*{ box-sizing: border-box; margin: 0; padding: 0; }
+body{
+  font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  padding-bottom: 64px;
+}
+
+.toolbar{
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+.file-box{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+.file-box input[type="file"]{
+  max-width: 190px;
+  font-size: 0.82rem;
+  color: var(--text);
+}
+
+.folder-box,
+.rate-box{
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #f1f5f9;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+.folder-box input{
+  width: 145px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 4px 8px;
+  background: #fff;
+  font-size: 0.88rem;
+  font-weight: 600;
+  outline: none;
+}
+.folder-box input:focus{
+  border-color: var(--primary);
+}
+.rate-box select{
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 4px 8px;
+  background: #fff;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.btn{
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text);
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.btn:hover:not(:disabled){ background: #f1f5f9; }
+.btn:disabled{ opacity: 0.45; cursor: not-allowed; }
+
+.btn-primary{
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.btn-primary:hover:not(:disabled){ background: var(--primary-hover); }
+
+.btn-zip{
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #fff;
+}
+.btn-zip:hover:not(:disabled){ background: #115e59; }
+
+.btn-copy{
+  background: #10b981;
+  border-color: #10b981;
+  color: #fff;
+  margin-left: auto;
+}
+.btn-copy:hover:not(:disabled){ background: #059669; }
+
+.status{
+  font-size: 0.85rem;
+  color: var(--sub);
+  font-weight: 600;
+}
+
+.shortcut-bar{
+  background: #eff6ff;
+  border-bottom: 1px solid #bfdbfe;
+  padding: 8px 20px;
+  font-size: 0.85rem;
+  color: #1e40af;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.shortcut-bar b{ color: #1d4ed8; }
+
+.container{
+  max-width: 1060px;
+  margin: 16px auto;
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.script-box{
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+}
+.script-box label{
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+textarea#scriptInput{
+  width: 100%;
+  min-height: 86px;
+  padding: 10px 12px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  resize: vertical;
+  outline: none;
+}
+textarea#scriptInput:focus{
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+table{
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--card);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+}
+th, td{
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-size: 0.92rem;
+}
+th{
+  background: #f1f5f9;
+  color: var(--sub);
+  font-weight: 800;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+tr.active-row{
+  background: #eff6ff;
+}
+tr.playing-row{
+  background: #ecfdf5;
+}
+.idx-cell{
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+  color: #475569;
+  width: 56px;
+}
+.text-cell{
+  font-weight: 600;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.time-input{
+  width: 88px;
+  padding: 6px 8px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 6px;
+  font-family: ui-monospace, monospace;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: right;
+  outline: none;
+}
+.time-input:focus{
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+.out-path-cell{
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+  color: #334155;
+  white-space: nowrap;
+}
+.play-btn{
+  border: none;
+  background: #3b82f6;
+  color: #fff;
+  padding: 6px 11px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.play-btn:hover{ background: #2563eb; }
+.play-btn.sub-btn{
+  background: #64748b;
+}
+.play-btn.sub-btn:hover{ background: #475569; }
+.play-btn:active{ transform: scale(0.95); }
+.btn-group{
+  display: flex;
+  gap: 6px;
+}
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <label class="file-box" for="audioFileInput">
+    MP3 선택
+    <input type="file" id="audioFileInput" accept=".mp3,audio/mpeg,audio/*" />
+  </label>
+  <label class="folder-box" for="folderNameInput">
+    저장 폴더
+    <input type="text" id="folderNameInput" value="audio_clips" placeholder="예: audio_clips" />
+  </label>
+  <label class="rate-box" for="playbackRateSelect">
+    재생 배속
+    <select id="playbackRateSelect">
+      <option value="0.5">0.5배속</option>
+      <option value="1" selected>1배속</option>
+      <option value="2">2배속</option>
+      <option value="3">3배속</option>
+    </select>
+  </label>
+  <button type="button" class="btn btn-primary" onclick="parseScript(true)">표 생성 (. / ?)</button>
+  <button type="button" class="btn" id="reanalyzeBtn" onclick="reanalyzeAndApply()" disabled>공백 재분석</button>
+  <button type="button" class="btn" onclick="stopAudio()">정지</button>
+  <button type="button" class="btn" onclick="resetSavedState()">저장 초기화</button>
+  <button type="button" class="btn btn-zip" id="zipBtn" onclick="downloadZip()" disabled>ZIP 다운로드</button>
+  <span class="status" id="statusText">MP3 파일과 스크립트를 입력하세요.</span>
+  <button type="button" class="btn btn-copy" onclick="copyClips()">VOICE_CLIPS 복사</button>
+</div>
+
+<div class="shortcut-bar">
+  <span><b>&#8593; / &#8595;</b> : 해당 칸 및 이후 시간 0.10초 증감</span>
+  <span><b>Shift + &#8593; / &#8595;</b> : 0.50초 증감</span>
+  <span><b>끝(초) + Tab</b> : 다음 줄 시작(초) 직행</span>
+  <span><b>Space</b> : 현재 줄 구간 전체 재생</span>
+  <span><b>Shift + Space</b> : 시작/끝 컷 경계 확인</span>
+</div>
+
+<div class="container">
+  <div class="script-box">
+    <label for="scriptInput">스크립트 입력 (`.` 또는 `?` 단위로 분리, 자동 저장됨)</label>
+    <textarea id="scriptInput" placeholder="예: 첫 번째 문장입니다. 두 번째 문장인가요?"></textarea>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>문장</th>
+        <th>시작 (초)</th>
+        <th>끝 (초)</th>
+        <th>출력 경로</th>
+        <th>재생 확인</th>
+      </tr>
+    </thead>
+    <tbody id="clipTableBody"></tbody>
+  </table>
+</div>
+
+<script>
+const STORAGE_KEY = "script_clip_editor_state_v4";
+const DEFAULT_FOLDER = "audio_clips";
+
+const audioFileInput = document.getElementById('audioFileInput');
+const folderInput = document.getElementById('folderNameInput');
+const rateSelect = document.getElementById('playbackRateSelect');
+const scriptInput = document.getElementById('scriptInput');
+const reanalyzeBtn = document.getElementById('reanalyzeBtn');
+const zipBtn = document.getElementById('zipBtn');
+const tbody = document.getElementById('clipTableBody');
+
+let loadedFileName = "";
+let audioDuration = 0;
+let decodedBuffer = null;
+let detectedSegments = [];
+
+let playCtx = null;
+let activeSource = null;
+let activeTimer = null;
+let playingRowEl = null;
+let seqToken = 0;
+
+let rowsData = [];
+const allStartInputs = [];
+
+function getCleanFolderName() {
+  const cleaned = folderInput.value
+    .trim()
+    .replace(/\\/g, '/')
+    .replace(/^\/+|\/+$/g, '');
+  return cleaned || DEFAULT_FOLDER;
+}
+
+function getClipAudioPath(idx) {
+  return `${getCleanFolderName()}/${idx + 1}.wav`;
+}
+
+function refreshOutputPathCells() {
+  const trList = tbody.querySelectorAll('tr[data-idx]');
+  trList.forEach((tr) => {
+    const idx = Number(tr.dataset.idx);
+    const cell = tr.querySelector('.out-path-cell');
+    if (cell) cell.textContent = getClipAudioPath(idx);
+  });
+}
+
+function saveStateToStorage() {
+  try {
+    const payload = {
+      script: scriptInput.value,
+      folderName: getCleanFolderName(),
+      playbackRate: rateSelect.value,
+      rowsData: rowsData.map((r) => ({
+        id: r.id,
+        text: r.text,
+        start: r.start,
+        end: r.end
+      }))
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  } catch (err) {
+    console.warn('localStorage 저장 실패:', err);
+  }
+}
+
+function loadStateFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.rowsData)) return null;
+    return parsed;
+  } catch (_) {
+    return null;
+  }
+}
+
+function resetSavedState() {
+  stopAudio();
+  localStorage.removeItem(STORAGE_KEY);
+  scriptInput.value = '';
+  folderInput.value = DEFAULT_FOLDER;
+  rateSelect.value = '1';
+  rowsData = [];
+  renderRows();
+  document.getElementById('statusText').textContent =
+    decodedBuffer
+      ? `${loadedFileName} (${audioDuration.toFixed(2)}초, 구간 ${detectedSegments.length}개 감지) — 초기화 완료`
+      : '저장된 내용을 초기화했습니다. MP3와 스크립트를 입력하세요.';
+}
+
+function getPlaybackRate() {
+  const r = parseFloat(rateSelect.value);
+  return Number.isFinite(r) && r > 0 ? r : 1;
+}
+
+function applyPlaybackRate() {
+  if (activeSource && playCtx) {
+    activeSource.playbackRate.setValueAtTime(getPlaybackRate(), playCtx.currentTime);
+  }
+}
+
+folderInput.addEventListener('input', () => {
+  refreshOutputPathCells();
+  saveStateToStorage();
+});
+
+rateSelect.addEventListener('change', () => {
+  applyPlaybackRate();
+  saveStateToStorage();
+  document.getElementById('statusText').textContent = `재생 배속: ${getPlaybackRate()}배속`;
+});
+
+scriptInput.addEventListener('input', () => {
+  saveStateToStorage();
+});
+
+function round2(n) {
+  const clamped = Math.max(0, Number(n) || 0);
+  const bounded = audioDuration > 0 ? Math.min(clamped, audioDuration) : clamped;
+  return Math.round(bounded * 100) / 100;
+}
+
+function splitBySentenceEnd(raw) {
+  const norm = raw.replace(/\r\n/g, '\n').trim();
+  if (!norm) return [];
+  const parts = norm.match(/[^.?]+(?:[.]+|[?]+)|[^.?]+$/g) || [];
+  return parts.map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+}
+
+/**
+ * 디코딩된 AudioBuffer에서 공백(무음)을 기준으로 발화 구간을 추출합니다.
+ */
+function detectSpeechSegmentsBySilence(buffer) {
+  if (!buffer || buffer.length === 0) return [];
+
+  const sr = buffer.sampleRate;
+  const chCount = buffer.numberOfChannels;
+  const frameSamples = Math.max(64, Math.floor(sr * 0.015)); // 15ms 프레임
+  const totalFrames = Math.floor(buffer.length / frameSamples);
+  if (totalFrames === 0) return [];
+
+  const channels = [];
+  for (let c = 0; c < chCount; c++) {
+    channels.push(buffer.getChannelData(c));
+  }
+
+  const rmsList = new Float32Array(totalFrames);
+  let maxRms = 0;
+
+  for (let f = 0; f < totalFrames; f++) {
+    const startSample = f * frameSamples;
+    const endSample = startSample + frameSamples;
+    let sumSq = 0;
+    const count = (endSample - startSample) * chCount;
+
+    for (let i = startSample; i < endSample; i++) {
+      for (let c = 0; c < chCount; c++) {
+        const s = channels[c][i];
+        sumSq += s * s;
+      }
+    }
+
+    const rms = Math.sqrt(sumSq / Math.max(1, count));
+    rmsList[f] = rms;
+    if (rms > maxRms) maxRms = rms;
+  }
+
+  if (maxRms <= 1e-6) {
+    return [{ start: 0, end: round2(buffer.duration) }];
+  }
+
+  // 하위 15% 에너지 기준과 피크 비율을 결합해 공백 임계값 설정
+  const sorted = Array.from(rmsList).sort((a, b) => a - b);
+  const p15 = sorted[Math.floor(sorted.length * 0.15)] || 0;
+  const threshold = Math.max(p15 * 2.2, maxRms * 0.035);
+
+  const isSpeech = new Array(totalFrames);
+  for (let f = 0; f < totalFrames; f++) {
+    isSpeech[f] = rmsList[f] >= threshold;
+  }
+
+  // 0.18초 이하의 짧은 무음은 단어/음절 사이 숨고르기로 보고 발화로 병합
+  const bridgeFrames = Math.max(1, Math.round(0.18 / 0.015));
+  let silentStart = -1;
+  for (let f = 0; f <= totalFrames; f++) {
+    const active = f < totalFrames ? isSpeech[f] : true;
+    if (!active && silentStart === -1) {
+      silentStart = f;
+    } else if (active && silentStart !== -1) {
+      const gapLen = f - silentStart;
+      if (gapLen <= bridgeFrames) {
+        for (let k = silentStart; k < f; k++) isSpeech[k] = true;
+      }
+      silentStart = -1;
+    }
+  }
+
+  // 연속 발화 구간 추출 (0.12초 미만 초단기 노이즈 제거)
+  const minSpeechFrames = Math.max(1, Math.round(0.12 / 0.015));
+  const padSec = 0.04;
+  const rawSegs = [];
+  let segStart = -1;
+
+  for (let f = 0; f <= totalFrames; f++) {
+    const active = f < totalFrames ? isSpeech[f] : false;
+    if (active && segStart === -1) {
+      segStart = f;
+    } else if (!active && segStart !== -1) {
+      if (f - segStart >= minSpeechFrames) {
+        const sSec = Math.max(0, (segStart * frameSamples) / sr - padSec);
+        const eSec = Math.min(buffer.duration, (f * frameSamples) / sr + padSec);
+        rawSegs.push({ start: round2(sSec), end: round2(eSec) });
+      }
+      segStart = -1;
+    }
+  }
+
+  if (rawSegs.length === 0) {
+    return [{ start: 0, end: round2(buffer.duration) }];
+  }
+
+  // 패딩 후 겹치는 구간 병합
+  const merged = [rawSegs[0]];
+  for (let i = 1; i < rawSegs.length; i++) {
+    const prev = merged[merged.length - 1];
+    const curr = rawSegs[i];
+    if (curr.start <= prev.end + 0.02) {
+      prev.end = Math.max(prev.end, curr.end);
+    } else {
+      merged.push({ ...curr });
+    }
+  }
+
+  return merged.filter(seg => seg.end > seg.start);
+}
+
+function buildInitialTimesForSentences(sentences, useDetected) {
+  const totalChars = sentences.reduce((sum, s) => sum + Math.max(1, s.length), 0);
+  const baseDur = audioDuration > 0 ? audioDuration : Math.max(3, sentences.length * 2.5);
+
+  if (useDetected && detectedSegments.length > 0) {
+    // 문장 수와 감지된 공백 기반 구간 수가 같거나 가까울 때 구간 매칭
+    if (sentences.length === detectedSegments.length) {
+      return sentences.map((text, idx) => ({
+        text,
+        start: detectedSegments[idx].start,
+        end: Math.max(detectedSegments[idx].start, detectedSegments[idx].end)
+      }));
+    }
+
+    if (sentences.length < detectedSegments.length) {
+      // 발화 구간이 더 많으면 앞부분 구간을 할당하고 마지막 문장이 남은 구간을 포괄
+      return sentences.map((text, idx) => {
+        if (idx < sentences.length - 1) {
+          const seg = detectedSegments[idx];
+          return { text, start: seg.start, end: Math.max(seg.start, seg.end) };
+        }
+        const firstRem = detectedSegments[idx];
+        const lastRem = detectedSegments[detectedSegments.length - 1];
+        return {
+          text,
+          start: firstRem.start,
+          end: Math.max(firstRem.start, lastRem.end)
+        };
+      });
+    }
+
+    // 문장 수가 더 많으면 감지된 구간을 우선 할당하고 남은 문장은 뒷부분 길이를 균등 배분
+    const result = [];
+    const matchedCount = detectedSegments.length;
+    for (let i = 0; i < matchedCount; i++) {
+      const seg = detectedSegments[i];
+      result.push({
+        text: sentences[i],
+        start: seg.start,
+        end: Math.max(seg.start, seg.end)
+      });
+    }
+
+    const remSentences = sentences.slice(matchedCount);
+    const remStart = round2(detectedSegments[matchedCount - 1].end);
+    const remEnd = round2(baseDur);
+    const remSpan = Math.max(0.5 * remSentences.length, remEnd - remStart);
+    const remChars = remSentences.reduce((sum, s) => sum + Math.max(1, s.length), 0);
+
+    let cursor = remStart;
+    remSentences.forEach((text, j) => {
+      const isLast = j === remSentences.length - 1;
+      const est = Math.max(0.4, remSpan * (Math.max(1, text.length) / remChars));
+      const s = round2(cursor);
+      const e = round2(isLast ? Math.max(s + 0.4, remEnd) : cursor + est);
+      result.push({ text, start: s, end: Math.max(s, e) });
+      cursor = e;
+    });
+    return result;
+  }
+
+  let cursor = 0;
+  return sentences.map((text, idx) => {
+    const isLast = idx === sentences.length - 1;
+    const est = isLast
+      ? Math.max(0.5, baseDur - cursor)
+      : Math.max(0.5, baseDur * (Math.max(1, text.length) / totalChars));
+
+    const start = round2(cursor);
+    const end = round2(isLast ? baseDur : cursor + est);
+    cursor = end;
+
+    return { text, start, end: Math.max(start, end) };
+  });
+}
+
+function stopAudio() {
+  seqToken++;
+  if (activeTimer) {
+    clearTimeout(activeTimer);
+    activeTimer = null;
+  }
+  if (activeSource) {
+    try {
+      activeSource.onended = null;
+      activeSource.stop();
+      activeSource.disconnect();
+    } catch (_) {}
+    activeSource = null;
+  }
+  if (playingRowEl) {
+    playingRowEl.classList.remove('playing-row');
+    playingRowEl = null;
+  }
+}
+
+function getSampleRange(buffer, startSec, endSec) {
+  const sr = buffer.sampleRate;
+  const sIdx = Math.max(0, Math.min(buffer.length, Math.round(startSec * sr)));
+  const eIdx = Math.max(sIdx, Math.min(buffer.length, Math.round(endSec * sr)));
+  return { sIdx, eIdx, len: eIdx - sIdx };
+}
+
+function playSegmentOnce(tr, startSec, endSec, token) {
+  return new Promise(async (resolve) => {
+    if (token !== seqToken || !decodedBuffer) {
+      resolve(false);
+      return;
+    }
+
+    const { sIdx, len } = getSampleRange(decodedBuffer, startSec, endSec);
+    if (len <= 0) {
+      resolve(false);
+      return;
+    }
+
+    if (activeTimer) {
+      clearTimeout(activeTimer);
+      activeTimer = null;
+    }
+    if (activeSource) {
+      try {
+        activeSource.onended = null;
+        activeSource.stop();
+        activeSource.disconnect();
+      } catch (_) {}
+      activeSource = null;
+    }
+
+    if (!playCtx || playCtx.state === 'closed') {
+      playCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (playCtx.state === 'suspended') {
+      try {
+        await playCtx.resume();
+      } catch (_) {}
+    }
+
+    if (token !== seqToken) {
+      resolve(false);
+      return;
+    }
+
+    if (playingRowEl && playingRowEl !== tr) {
+      playingRowEl.classList.remove('playing-row');
+    }
+    playingRowEl = tr;
+    if (tr) tr.classList.add('playing-row');
+
+    const sr = decodedBuffer.sampleRate;
+    const offsetSec = sIdx / sr;
+    const durationSec = len / sr;
+    const rate = getPlaybackRate();
+
+    const source = playCtx.createBufferSource();
+    source.buffer = decodedBuffer;
+    source.playbackRate.setValueAtTime(rate, playCtx.currentTime);
+    source.connect(playCtx.destination);
+    activeSource = source;
+
+    let finished = false;
+    const finish = (ok) => {
+      if (finished) return;
+      finished = true;
+      if (activeTimer) {
+        clearTimeout(activeTimer);
+        activeTimer = null;
+      }
+      if (activeSource === source) {
+        try {
+          source.onended = null;
+          source.disconnect();
+        } catch (_) {}
+        activeSource = null;
+      }
+      resolve(ok);
+    };
+
+    source.onended = () => finish(true);
+    source.start(0, offsetSec, durationSec);
+
+    const wallMs = Math.max(20, (durationSec / rate) * 1000 + 40);
+    activeTimer = setTimeout(() => {
+      if (token !== seqToken) {
+        finish(false);
+        return;
+      }
+      try {
+        source.stop();
+      } catch (_) {}
+      finish(true);
+    }, wallMs);
+  });
+}
+
+async function previewCut(idx) {
+  const item = rowsData[idx];
+  if (!item || !decodedBuffer) {
+    alert('MP3 파일을 먼저 선택해 주세요.');
+    return;
+  }
+
+  const tr = tbody.querySelector(`tr[data-idx="${idx}"]`);
+  const s = parseFloat(tr.querySelector('.start-input').value) || 0;
+  const e = parseFloat(tr.querySelector('.end-input').value) || 0;
+
+  stopAudio();
+  const token = seqToken;
+
+  const startPre = Math.max(0, s - 0.35);
+  const startPost = Math.min(audioDuration || decodedBuffer.duration, s + 0.75);
+
+  const endPre = Math.max(0, e - 0.75);
+  const endPost = Math.min(audioDuration || decodedBuffer.duration, e + 0.35);
+
+  document.getElementById('statusText').textContent =
+    `#${idx + 1} 시작 컷(${s.toFixed(2)}s) 확인 중 (${getPlaybackRate()}x)...`;
+  const ok1 = await playSegmentOnce(tr, startPre, startPost, token);
+  if (!ok1 || token !== seqToken) {
+    if (playingRowEl) playingRowEl.classList.remove('playing-row');
+    return;
+  }
+
+  if (endPost > startPost + 0.1) {
+    document.getElementById('statusText').textContent =
+      `#${idx + 1} 끝 컷(${e.toFixed(2)}s) 확인 중 (${getPlaybackRate()}x)...`;
+    await playSegmentOnce(tr, endPre, endPost, token);
+  }
+
+  if (token === seqToken) {
+    if (playingRowEl) playingRowEl.classList.remove('playing-row');
+    playingRowEl = null;
+    document.getElementById('statusText').textContent = `#${idx + 1} 컷 확인 완료`;
+  }
+}
+
+async function playFullRow(idx) {
+  const item = rowsData[idx];
+  if (!item || !decodedBuffer) {
+    alert('MP3 파일을 먼저 선택해 주세요.');
+    return;
+  }
+
+  const tr = tbody.querySelector(`tr[data-idx="${idx}"]`);
+  const s = parseFloat(tr.querySelector('.start-input').value) || 0;
+  const e = parseFloat(tr.querySelector('.end-input').value) || 0;
+  if (e <= s) return;
+
+  stopAudio();
+  const token = seqToken;
+  document.getElementById('statusText').textContent =
+    `#${idx + 1} 전체 구간 재생 (${s.toFixed(2)}s ~ ${e.toFixed(2)}s, ${getPlaybackRate()}x)`;
+  await playSegmentOnce(tr, s, e, token);
+
+  if (token === seqToken) {
+    if (playingRowEl) playingRowEl.classList.remove('playing-row');
+    playingRowEl = null;
+    document.getElementById('statusText').textContent = `#${idx + 1} 전체 구간 재생 완료`;
+  }
+}
+
+function shiftFromRow(rowIdx, field, delta) {
+  for (let i = rowIdx; i < rowsData.length; i++) {
+    if (i === rowIdx && field === 'end') {
+      rowsData[i].end = round2(rowsData[i].end + delta);
+    } else {
+      rowsData[i].start = round2(rowsData[i].start + delta);
+      rowsData[i].end = round2(rowsData[i].end + delta);
+    }
+    if (rowsData[i].end < rowsData[i].start) {
+      rowsData[i].end = rowsData[i].start;
+    }
+  }
+
+  const trList = tbody.querySelectorAll('tr[data-idx]');
+  trList.forEach((tr) => {
+    const idx = Number(tr.dataset.idx);
+    const d = rowsData[idx];
+    if (!d) return;
+    tr.querySelector('.start-input').value = d.start.toFixed(2);
+    tr.querySelector('.end-input').value = d.end.toFixed(2);
+  });
+
+  saveStateToStorage();
+  document.getElementById('statusText').textContent =
+    `${rowIdx + 1}번 행(${field === 'start' ? '시작' : '끝'})부터 이후 시간 ${delta > 0 ? '+' : ''}${delta.toFixed(2)}초 반영`;
+}
+
+function renderRows() {
+  tbody.innerHTML = '';
+  allStartInputs.length = 0;
+
+  if (rowsData.length === 0) {
+    tbody.innerHTML =
+      '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px;">' +
+      '스크립트를 입력하고 <b>표 생성 (. / ?)</b> 버튼을 눌러주세요.' +
+      '</td></tr>';
+    zipBtn.disabled = true;
+    return;
+  }
+
+  rowsData.forEach((item, idx) => {
+    const tr = document.createElement('tr');
+    tr.dataset.idx = idx;
+    tr.innerHTML = `
+      <td class="idx-cell">${idx + 1}</td>
+      <td class="text-cell"></td>
+      <td><input type="text" inputmode="decimal" class="time-input start-input" value="${item.start.toFixed(2)}" /></td>
+      <td><input type="text" inputmode="decimal" class="time-input end-input" value="${item.end.toFixed(2)}" /></td>
+      <td class="out-path-cell"></td>
+      <td>
+        <div class="btn-group">
+          <button type="button" class="play-btn full-btn">전체재생</button>
+          <button type="button" class="play-btn sub-btn cut-btn">컷확인</button>
+        </div>
+      </td>
+    `;
+    tr.querySelector('.text-cell').textContent = item.text;
+    tr.querySelector('.out-path-cell').textContent = getClipAudioPath(idx);
+    tbody.appendChild(tr);
+
+    const startIn = tr.querySelector('.start-input');
+    const endIn = tr.querySelector('.end-input');
+    const fullBtn = tr.querySelector('.full-btn');
+    const cutBtn = tr.querySelector('.cut-btn');
+
+    allStartInputs.push(startIn);
+
+    startIn.addEventListener('focus', () => {
+      document.querySelectorAll('tr.active-row').forEach(r => r.classList.remove('active-row'));
+      tr.classList.add('active-row');
+      startIn.select();
+    });
+
+    startIn.addEventListener('change', () => {
+      const val = round2(parseFloat(startIn.value) || 0);
+      rowsData[idx].start = val;
+      startIn.value = val.toFixed(2);
+      saveStateToStorage();
+    });
+
+    startIn.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        const step = e.shiftKey ? 0.50 : 0.10;
+        const delta = e.key === 'ArrowUp' ? step : -step;
+        shiftFromRow(idx, 'start', delta);
+      } else if (e.code === 'Space' || e.key === ' ') {
+        e.preventDefault();
+        if (e.shiftKey) previewCut(idx);
+        else playFullRow(idx);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        endIn.focus();
+      }
+    });
+
+    endIn.addEventListener('focus', () => {
+      document.querySelectorAll('tr.active-row').forEach(r => r.classList.remove('active-row'));
+      tr.classList.add('active-row');
+      endIn.select();
+    });
+
+    endIn.addEventListener('change', () => {
+      const val = round2(parseFloat(endIn.value) || 0);
+      rowsData[idx].end = val;
+      endIn.value = val.toFixed(2);
+      saveStateToStorage();
+    });
+
+    endIn.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        const step = e.shiftKey ? 0.50 : 0.10;
+        const delta = e.key === 'ArrowUp' ? step : -step;
+        shiftFromRow(idx, 'end', delta);
+      } else if (e.code === 'Space' || e.key === ' ') {
+        e.preventDefault();
+        if (e.shiftKey) previewCut(idx);
+        else playFullRow(idx);
+      } else if (e.key === 'Tab' && !e.shiftKey) {
+        if (idx + 1 < allStartInputs.length) {
+          e.preventDefault();
+          allStartInputs[idx + 1].focus();
+        }
+      }
+    });
+
+    fullBtn.addEventListener('click', () => playFullRow(idx));
+    cutBtn.addEventListener('click', () => previewCut(idx));
+  });
+
+  zipBtn.disabled = !decodedBuffer || rowsData.length === 0;
+}
+
+function parseScript(useDetected = true) {
+  stopAudio();
+  const sentences = splitBySentenceEnd(scriptInput.value);
+  const built = buildInitialTimesForSentences(sentences, useDetected);
+
+  rowsData = built.map((item, idx) => ({
+    id: idx,
+    text: item.text,
+    start: item.start,
+    end: item.end
+  }));
+
+  renderRows();
+  saveStateToStorage();
+  document.getElementById('statusText').textContent =
+    `${rowsData.length}개 문장으로 표 생성 완료 (감지 구간 ${detectedSegments.length}개). ↑/↓ 와 Space 로 확인하세요.`;
+}
+
+function reanalyzeAndApply() {
+  if (!decodedBuffer) return;
+  detectedSegments = detectSpeechSegmentsBySilence(decodedBuffer);
+  if (rowsData.length > 0) {
+    parseScript(true);
+  } else if (scriptInput.value.trim()) {
+    parseScript(true);
+  } else {
+    document.getElementById('statusText').textContent =
+      `${loadedFileName} 공백 재분석 완료 — 발화 구간 ${detectedSegments.length}개 감지`;
+  }
+}
+
+audioFileInput.addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+
+  stopAudio();
+  decodedBuffer = null;
+  detectedSegments = [];
+  audioDuration = 0;
+  loadedFileName = file.name;
+  zipBtn.disabled = true;
+  reanalyzeBtn.disabled = true;
+  document.getElementById('statusText').textContent = `${file.name} 디코딩 및 공백 분석 중...`;
+
+  try {
+    const arrBuf = await file.arrayBuffer();
+    const tempCtx = new (window.AudioContext || window.webkitAudioContext)();
+    decodedBuffer = await tempCtx.decodeAudioData(arrBuf);
+    await tempCtx.close();
+
+    audioDuration = decodedBuffer ? (decodedBuffer.duration || 0) : 0;
+    detectedSegments = detectSpeechSegmentsBySilence(decodedBuffer);
+    reanalyzeBtn.disabled = false;
+
+    const sentences = splitBySentenceEnd(scriptInput.value);
+    if (sentences.length > 0) {
+      parseScript(true);
+      document.getElementById('statusText').textContent =
+        `${file.name} (${audioDuration.toFixed(2)}초) — 공백 기준 ${detectedSegments.length}개 구간 감지 후 ${rowsData.length}개 문장 초기값 적용`;
+    } else {
+      document.getElementById('statusText').textContent =
+        `${file.name} (${audioDuration.toFixed(2)}초) — 공백 기준 ${detectedSegments.length}개 구간 감지 완료. 스크립트를 입력하세요.`;
+    }
+  } catch (err) {
+    console.error(err);
+    document.getElementById('statusText').textContent =
+      `${file.name} 디코딩 실패 (${err.message || err})`;
+  }
+});
+
+function sliceToWavBlob(buffer, startSec, endSec) {
+  const sr = buffer.sampleRate;
+  const chCount = buffer.numberOfChannels;
+  const { sIdx, len } = getSampleRange(buffer, startSec, endSec);
+
+  const blockAlign = chCount * 2;
+  const dataSize = len * blockAlign;
+  const out = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(out);
+
+  const writeStr = (off, str) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+  };
+
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + dataSize, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, chCount, true);
+  view.setUint32(24, sr, true);
+  view.setUint32(28, sr * blockAlign, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, dataSize, true);
+
+  const channels = [];
+  for (let c = 0; c < chCount; c++) channels.push(buffer.getChannelData(c));
+
+  let ptr = 44;
+  for (let i = 0; i < len; i++) {
+    for (let c = 0; c < chCount; c++) {
+      let v = Math.max(-1, Math.min(1, channels[c][sIdx + i]));
+      view.setInt16(ptr, v < 0 ? v * 0x8000 : v * 0x7fff, true);
+      ptr += 2;
+    }
+  }
+  return new Blob([out], { type: 'audio/wav' });
+}
+
+async function downloadZip() {
+  if (!decodedBuffer || rowsData.length === 0 || typeof JSZip === 'undefined') return;
+  const zip = new JSZip();
+  const folderName = getCleanFolderName();
+  const folder = zip.folder(folderName);
+
+  const trList = tbody.querySelectorAll('tr[data-idx]');
+  trList.forEach((tr) => {
+    const idx = Number(tr.dataset.idx);
+    const s = parseFloat(tr.querySelector('.start-input').value) || 0;
+    const e = parseFloat(tr.querySelector('.end-input').value) || 0;
+    if (e > s) {
+      folder.file(`${idx + 1}.wav`, sliceToWavBlob(decodedBuffer, s, e));
+    }
+  });
+
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${folderName}.zip`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+function escapeJsString(str) {
+  return String(str)
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/\r?\n/g, ' ');
+}
+
+function copyClips() {
+  const lines = ['const VOICE_CLIPS = ['];
+  rowsData.forEach((item, idx) => {
+    const rawName = String(item.text || '').replace(/[.?!]+$/g, '').trim() || `clip_${idx + 1}`;
+    const name = escapeJsString(rawName);
+    const audioPath = escapeJsString(getClipAudioPath(idx));
+    const comma = idx < rowsData.length - 1 ? ',' : '';
+    lines.push(`  { name: "${name}", audio: "${audioPath}" }${comma}`);
+  });
+  lines.push('];');
+
+  const code = lines.join('\n');
+  navigator.clipboard.writeText(code).then(() => {
+    const btn = document.querySelector('.btn-copy');
+    const orig = btn.textContent;
+    btn.textContent = '복사 완료!';
+    setTimeout(() => (btn.textContent = orig), 1500);
+  }).catch(() => {
+    prompt('아래 코드를 복사하세요:', code);
+  });
+}
+
+const saved = loadStateFromStorage();
+if (saved) {
+  scriptInput.value = typeof saved.script === 'string' ? saved.script : '';
+  if (typeof saved.folderName === 'string' && saved.folderName.trim()) {
+    folderInput.value = saved.folderName.trim();
+  }
+  if (saved.playbackRate) {
+    rateSelect.value = String(saved.playbackRate);
+  }
+  rowsData = saved.rowsData.map((r, idx) => ({
+    id: idx,
+    text: String(r.text || ''),
+    start: Number(r.start) || 0,
+    end: Number(r.end) || 0
+  }));
+  renderRows();
+} else {
+  scriptInput.value = '';
+  renderRows();
+}
+</script>
+</body>
+</html>

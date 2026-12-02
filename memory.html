@@ -208,6 +208,22 @@ pointer-events: none;
 font-size: calc(var(--card-size) * 0.5);
 line-height: 1;
 }
+/* 추가된 티니핑 이름 라벨 스타일 */
+.card-label {
+position: absolute;
+bottom: 0;
+left: 0;
+right: 0;
+background: rgba(255, 255, 255, 0.88);
+color: var(--text-dark);
+font-size: calc(var(--card-size) * 0.13);
+font-weight: 800;
+text-align: center;
+padding: calc(var(--card-size) * 0.03) 4px;
+line-height: 1.2;
+box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.06);
+pointer-events: none;
+}
 .overlay {
 position: fixed;
 inset: 0;
@@ -326,40 +342,37 @@ let customImages = [
 let customVoice = [
 ];
 let tinypings = [
-  { name: "하츄핑", start: 0.00, end: 1.1, src: "//i.namu.wiki/i/DYlHE7SgX_DUnJNvg2wBBZPsqEL2wa9go3KVPCShg7nM1pZgrBFJdeIyOZlAklALHfGN8Y1FzfE-ex2GcEgD5WgBJRIm0Yxch7kluZ2HcSdE5oQ0xg0svxfPV46uQs2cnQtmz5bMFLuh0kzAA9vPbQ.webp" },
-  { name: "바로핑", start: 1.2, end: 2.3, src: "//i.namu.wiki/i/Ih3GmPLFNq9bLf5S7Mc-v53cfoJzTdzZd9rQDrkRW8iAkxl-82f_mt-tyC_OetK1EwaJe_yyN8aArr1mM7UwDwoyhDLokgUMsSqy3KhuOqIkUt9tM4H5Hx6F0gOdjJ_Ce3pqO_DsjMKHTayTKRptEw.webp" },
-  { name: "아자핑", start: 2.5, end: 3.6, src: "//i.namu.wiki/i/-nhp3lO_Z-LedGueGjf2XMUoTkK9VtNWHsp21yEYgtA9ypqVW-ZCj060ZbTQjIHOH-_A0n9U7xWzHy629AsYtyGuNJgXjRO1k7lp20ydujwh5fAq-NlkNdNncYxZx84i5kz4COstGLbrU_Bf4kA2Rw.webp" },
-  { name: "차차핑", start: 3.9, end: 5.2, src: "//i.namu.wiki/i/lajPiGVbnEvPL0vKSNLlq9Ik4XQhIgQeknC0xsuTSsG1vW3mu4Jg6Z4c3gskH9YO5_5bBz9lfIy-hVGQ_OxyYfSJ2GEbHnVxO5-2SspZJV3Oa5Ql5whenkVapuviMajGrSOlTX3x98WWMyODMYaJ5A.webp" },
-  { name: "라라핑", start: 5.7, end: 6.55, src: "//i.namu.wiki/i/ircyUhx24U1A75C4C8hE95CaSGUNs-F2kCqyGMquEtiuoTjF714onpv_win-G9mlqSjrrUdVzQiaydtUp-N8WTnaQWtonzxAQg3Lh46ILveDGkJhMH4Z_kEaiyZmqfGhxocicLpnCADki8YHWq-gRA.webp" },
-  { name: "해핑", start: 7.1, end: 8.0, src: "//i.namu.wiki/i/DvVYqWW_DvDRE8DtUWDK5_wYrvmYvIYa6n3zWJNO6iK1Q7w2rfURnc13zIc2n7IWC1CNB5sdOh-JHoFYMhySHZt6sSUJbSxLcrxyATtHWeT3GAZ52DQDGJ-18a5X__iSYrUMS96DibGtOSux9I7VqQ.webp" },
-  { name: "조아핑", start: 8.4, end: 9.4, src: "//i.namu.wiki/i/Qu6a48_CipckEYTXuqU0CSl587mw_feVhb4yduY3q59X_B8AlxX3ritynEfvCvxlL02N61aj2ae-6qwmyjYRP8-PqySxjzH662iv4HH35sVck9RSvAEMFMZztGu3_7YC9qxhCWUw_7uFlLi4dzjFUg.webp" },
-  { name: "방글핑", start: 9.8, end: 10.8, src: "//i.namu.wiki/i/yxGsbRx0E8gUo8rZ4imxM9tVZCbNInkdKNbeFRgIf0sY-hDJfoH4zYT9HdwA5D4TXC3jv7r2RNKsiEl1lO1HrpF5eQGca2a1npwnxyOSO-frBJTBzCiQlhOc2d-P_4ojMkehWVJxcgBjznCHae6PCw.webp" },
-  { name: "믿어핑", start: 11.3, end: 12.3, src: "//i.namu.wiki/i/dpERFghWN7j6v-tLAt7huyv2_uVZdDPmxeS6tV5b_yxrMzWUEtnXTuDZqi2hZjMcIsolqRN1cx0svvhwAmTxzaIw_JNYtp5NqFLYWe7Ltelpm8BqF_Gf_Wz9AO8tZsR9_R1TQ6GBeYi--7PoHXxRgw.webp" },
-  { name: "꾸래핑", start: 12.6, end: 13.6, src: "//i.namu.wiki/i/gndxXuaq_EomOlwAfmKhSZI9mASjBCKYuEIsJiwl_MXuEMZCXUKQQczdQHn3zUDb9-jfFLY0tK9oTnRdF-CsHRLyuYIh8WZEzmdAPwpI4klOfTjCe0KIN6SuX21L82La0Xpz-a4K_lYaQZrEW6ST1Q.webp" },
-  { name: "나나핑", start: 13.9, end: 14.9, src: "//i.namu.wiki/i/UabFIKMqVkSWcxlWODZZ0CS0eR5rnqeiMMbiGzSU8C27A_s6p2QUNScTBFKfkTd_pJZpn7d9v3q4WyGVPCLEueUc-xF2Zsta83xDq4wb7pTsQ7n3d_dThalzrL9nnRKtQeOGHi0fTbFfNe4W7cSK5Q.webp" },
-  { name: "솔찌핑", start: 15.5, end: 16.5, src: "//i.namu.wiki/i/0wF-gI5RguH0GqzcUtzanReLTp_vvWjfzYsQXo8DvNhpr5A0aD3mm3inK0tjlGs5jVKwLcg7GmyrAz5hh2sslFekwpi2c-m-D7UtEbgtqq2T-5TcEcT5WWZtHdswfpUVE0bIAX1jUg1Bdzgl36yVEA.webp" },
-  { name: "행운핑", start: 17.0, end: 18.0, src: "//i.namu.wiki/i/457x6hemtiZ4l7EMhqptr5dv9Da4lDb9sZ6R9M3_fF4IwoFpPGJjNyp2BzIFiLvMhEVSiQPA1vlBGGgZOSZBSVfL9wFiCMFCbt6X1ecg2xqH89nr9Q03YJLYkEaWNhlnuDvA4Jm5h_QsayJ9Rvp9Rw.webp" },
-  { name: "샤샤핑", start: 18.3, end: 19.3, src: "//i.namu.wiki/i/W75w2Z3xkppwjDKjcZ0qZgso_yK9of1YmyPNjHlEyMLFdC48OsTthliZLpf6YEdcY_fXQjiNKGMVNsaZeXIDwnUlQo9DTdfRTSqh08h9kd0-JpEX2XQfRwq9eAq-Il4XDn4zO_2sFMsZyECPsZKuAQ.webp" },
-  { name: "포실핑", start: 19.9, end: 21.0, src: "//i.namu.wiki/i/cmNq3U2r7L8dg1OnkVdsRJK2atY2UaQ03WdiFJqdb4YZKDuYA-WvjPOLCnzmB7TOQnFZqAzx02fJooLgPgobbxYmUjgJdM8BBevV0iKQphogpLlR7A5X_TwYl3lLY0fagHCHCcCDBTgtQ19XaN7P7g.webp" },
-  { name: "말랑핑", start: 21.4, end: 22.5, src: "//i.namu.wiki/i/ciCZjVdQeAv9hAdeoqwtUVKp3m9VU_Ye7g45onBfdkSO-pa8d4Eo0jCHVyYxBG5evMDOIxQfnlFGhenfMYepoXN5v3QIu5MzZnw_NELy5eYESD15ggh0MnjejlokcQeJfsJafUERJwmEMcuNJB8DvQ.webp" },
-  { name: "새콤핑", start: 22.9, end: 24.0, src: "//i.namu.wiki/i/g2nRi7AW-1vtTmg30gygDj_9qaLBnp7nqtD5kwFUcfOcCa1Pj9QJO-VXEHZExqjh7dnexKTNJLjoblBXSPvI_n7ehO20MJkzyxZNakDo2PnxwFet7CsSHem8Soiwp3sKJnYZ6S6taQqcjclhD3uuEw.webp" },
-  { name: "달콤핑", start: 24.3, end: 25.4, src: "//i.namu.wiki/i/U4DdsWlttXftDEsqIIjw0mSxe1YRyDaWmHh2I0UoOuM-E-cj6z1lzkKopWw0hVsvraM66L2TYvcwMmE0WNOOcsQ6s5qo62EysqpN5iKVED5oCLb6_5imeIFCpPrPCFwv2LNgZqrHyZc5Q6wb2xCR-w.webp" },
-  { name: "빛나핑", start: 25.8, end: 26.9, src: "//i.namu.wiki/i/PANHaIXEFqa-IcVqKspg8DjLUdw7aGF7rZy4izmiSh-yjB7e_IJZ_2WWgGJbGPPe9G3GHwRM2JMpjOZ45Bfz_6c_NTRtj2JYRshPHe9qOXmI-fJWJAqA8wsPYYSwM8qLRLL1dCinKe4W5iEQaPm_7Q.webp" },
-  { name: "초롱핑", start: 27.2, end: 28.3, src: "//i.namu.wiki/i/z8Ea6ZuRa4lS6wez0j8QUKitKLY_S74wVqPMF5tLacdP54r2RXQieeGCuoo3BZDzN1z0yW8phVEESmuul17yT2WCUH3q9VDJpNeCkcgmlcqK1nwn7cPk0Uk69zQ_EoHsCScqV_3jZXthvDKXJPixgA.webp" },
-  { name: "빤짝핑", start: 28.8, end: 29.9, src: "//i.namu.wiki/i/i_QPc86NfDItqqUcLhSs7-sZaYBJwKWoPKTfAjhW9uywWUPcvWzIyR-LBoEPq6BnjTq2FVBfG1eMcVxWbq_UX-lLJU6vMfcM0zIBQK931ol8zENQBCxJveCkeIueydLg166TpcxJP1UrNGvxerPw-A.webp" },
-  { name: "왕자핑", start: 30.3, end: 31.4, src: "//i.namu.wiki/i/1YS5CgsHYUdjsL-bRiDTnJeQ9jFt9--3xXT1do16qAeI-ATXQdKW9L_aYVCtXRpaBNQVkLjgNTjm-00nuceMgEXHOoK6sqEkI4ShZwJDLqHeKY0baJ_-L3cw8E1n3pQ4cFS-OhxEbZItk_ER6-0xhg.webp" },
-  { name: "오로라핑", start: 31.8, end: 32.9, src: "//i.namu.wiki/i/6wrqfQ47z9ZDBkkGp2ReyZEuc7pqLFqiuUttcWoRCs5U3c70kjrA_alyxK1kAA3MNFXP_fl0Sn-yof9BAOxd8-YwmpyXP13DLXe0liAULS2Ryb7mniZWU3g7g3Ugp7hsHJXQNgKiiZO1ONgEGBerIA.webp" },
-  { name: "사뿐핑", start: 33.3, end: 34.4, src: "//i.namu.wiki/i/3AqDF-9hfIB0qfYrIi0janx4RWAXP1PURRO7zb3Rms7fY52Jo7M5uY3Cd2jJyghYrXEFmAA9BD7-UFdrZRCE0yc2V1fFYktxUhOcMMK-o2OGfL5F7c32fuERKiYVVtDTWiaU33lmiOkGHOJbn0MLqQ.webp" },
-  { name: "아름핑", start: 34.8, end: 35.9, src: "//i.namu.wiki/i/nDAFXgXTa_uthSbNorvXMEAl6pfJZGRoM6kLf-HXG2dTcJNFAI0Q6CkzmfxUzaR7PZYx6fNaC8XATfnxDc2T6-JlaRbIZp5dSR4ENXZBbwuDNh_P05sXr5OtHJpi6EuGQFrdSVYF4x5biiucAXMwXQ.webp" },
-  { name: "뽀니핑", start: 36.3, end: 37.4, src: "//i.namu.wiki/i/sJz0tb5i1fhlK5p0GUFAzQ1g09NxTJ29iCHHFk5G6a6OB_oxWZpuyNPb6W4-YOq6S8g3uUcm5gjoa24JpUvWOqEVSUBAQz_yZWEZWIUvcFTYxV4911IQRIq1ys6197-_LmLyyu9zZWF6ehb-YIzjhg.webp" },
-  { name: "이클립스핑", start: 37.8, end: 38.9, src: "//i.namu.wiki/i/eX2aMV684t0_YHKVRHxmZj7qECQoLO_OMrDhiOs4JvcX-2RUB7e9uRlDlAo1aWJRbIyrfF9pQVWavq0LJiFmCIhEUXAvJi5HCBVV8BRxILa3IEDie89TI5p3a0Ns3rt9PWrN3deuwVnbcFiKfAhRlA.webp" },
-  { name: "다이아나핑", start: 39.4, end: 40.6, src: "//i.namu.wiki/i/1-aLn7_yCcpjeBaqGCO2aKby-NkNT-u45egoaF8QjBvRnJPUEwwN26c_3moWocJTDTx0ABUW0PXnXYQHzgjZSi2gWj8RFV31OX8A1wJx0_yiF_uA37r0OxBuOJgSTzxSoYx7W8QnTD94sfGeOSHTgg.webp" },
-  { name: "레몬핑", start: 41.2, end: 42.4, src: "//i.namu.wiki/i/WMscIbgnueI-QtcSMfYZIlPtHx4KO0JYp9WIS46aYXwvnSYRVaA7Haad7GjqBNg6BHuSSMI7SJMxzVMwxCCFrOb-oCbg3fCRdQUi6kWGcN4qRG0bxqMmJZN5dgYd38TvCCPNfcbbJgjMmin_rWkxvA.webp" },
-  { name: "체리핑", start: 42.8, end: 44.0, src: "//i.namu.wiki/i/pAZw8DTP3xMcgBoznlNE5i3QPTWiNC-bCRFmEtiutbaS5XLcU_grPHyTCG19gNaQcHTdpyUyO3nA8AdWsSevAXAjtzwvm_xNq4nk9UC4Rl63XYrvaCEWFxMT1yfnGGVzobRWQttI-lUNqUq5f4BV6Q.webp" },
-  { name: "라임핑", start: 44.2, end: 45.4, src: "//i.namu.wiki/i/NT96WevN2dy0Giw1Yw_RPDyrasEYFEKMStXlBRSKjgOSg0L4EmWrMK5ZyK6jWRKSghK-LZ_t5Vjo2FQ2iobrDiHjucAOZnLSahdpXoFGWkvSA_NYYxpsdBohoCTO_LxAhKEpmSDOa1GE6L1qYnZJwQ.webp" },
-  //{ name: "뮤즈핑", start: 45.6, end: 46.8, src: "//i.namu.wiki/i/XKCDmyP27zKLSIPxGHO2vAC4kIe_HswQDnwnsWp_HjjjPzsWwfb3Pjm1vmaxJHU5NCJzNyQus8B_xmrTgq10FjcHpmtppxPamkiYOLpYN8UL5Z3EBXFTFiBPJmiQPn1EKsk8N8kVttHy9mgi_R-iHA.svg" },
-  //{ name: "디바핑", start: 47.1, end: 48.3, src: "//i.namu.wiki/i/XKCDmyP27zKLSIPxGHO2vAC4kIe_HswQDnwnsWp_HjjjPzsWwfb3Pjm1vmaxJHU5NCJzNyQus8B_xmrTgq10FjcHpmtppxPamkiYOLpYN8UL5Z3EBXFTFiBPJmiQPn1EKsk8N8kVttHy9mgi_R-iHA.svg" }
-];
+  { name: "하츄핑", start: 0.00, end: 1.1, src: "./img/teenieping/하츄핑.webp" },
+  { name: "바로핑", start: 1.2, end: 2.3, src: "./img/teenieping/바로핑.webp" },
+  { name: "아자핑", start: 2.5, end: 3.6, src: "./img/teenieping/아자핑.webp" },
+  { name: "차차핑", start: 3.9, end: 5.2, src: "./img/teenieping/차차핑.webp" },
+  { name: "라라핑", start: 5.7, end: 6.55, src: "./img/teenieping/라라핑.webp" },
+  { name: "해핑", start: 7.1, end: 8.0, src: "./img/teenieping/해핑.webp" },
+  { name: "조아핑", start: 8.4, end: 9.4, src: "./img/teenieping/조아핑.webp" },
+  { name: "방글핑", start: 9.8, end: 10.8, src: "./img/teenieping/방글핑.webp" },
+  { name: "믿어핑", start: 11.3, end: 12.3, src: "./img/teenieping/믿어핑.webp" },
+  { name: "꾸래핑", start: 12.6, end: 13.6, src: "./img/teenieping/꾸래핑.webp" },
+  { name: "나나핑", start: 13.9, end: 14.9, src: "./img/teenieping/나나핑.webp" },
+  { name: "솔찌핑", start: 15.5, end: 16.5, src: "./img/teenieping/솔찌핑.webp" },
+  { name: "행운핑", start: 17.0, end: 18.0, src: "./img/teenieping/행운핑.webp" },
+  { name: "샤샤핑", start: 18.3, end: 19.3, src: "./img/teenieping/샤샤핑.webp" },
+  { name: "포실핑", start: 19.9, end: 21.0, src: "./img/teenieping/포실핑.webp" },
+  { name: "말랑핑", start: 21.4, end: 22.5, src: "./img/teenieping/말랑핑.webp" },
+  { name: "새콤핑", start: 22.9, end: 24.0, src: "./img/teenieping/새콤핑.webp" },
+  { name: "달콤핑", start: 24.3, end: 25.4, src: "./img/teenieping/달콤핑.webp" },
+  { name: "빛나핑", start: 25.8, end: 26.9, src: "./img/teenieping/빛나핑.webp" },
+  { name: "초롱핑", start: 27.2, end: 28.3, src: "./img/teenieping/초롱핑.webp" },
+  { name: "빤짝핑", start: 28.8, end: 29.9, src: "./img/teenieping/빤짝핑.webp" },
+  { name: "왕자핑", start: 30.3, end: 31.4, src: "./img/teenieping/왕자핑.webp" },
+  { name: "오로라핑", start: 31.8, end: 32.9, src: "./img/teenieping/오로라핑.webp" },
+  { name: "사뿐핑", start: 33.3, end: 34.4, src: "./img/teenieping/사뿐핑.webp" },
+  { name: "아름핑", start: 34.8, end: 35.9, src: "./img/teenieping/아름핑.webp" },
+  { name: "뽀니핑", start: 36.3, end: 37.4, src: "./img/teenieping/뽀니핑.webp" },
+  { name: "이클립스핑", start: 37.8, end: 38.9, src: "./img/teenieping/이클립스핑.webp" },
+  { name: "다이아나핑", start: 39.4, end: 40.6, src: "./img/teenieping/다이아나핑.webp" },
+  { name: "레몬핑", start: 41.2, end: 42.4, src: "./img/teenieping/레몬핑.webp" },
+  { name: "체리핑", start: 42.8, end: 44.0, src: "./img/teenieping/체리핑.webp" },
+  { name: "라임핑", start: 44.2, end: 45.4, src: "./img/teenieping/라임핑.webp" }];
 const OBJECT_ITEMS = [
 { emoji: '🍎', bg: '#FFEBEE', sound: 'apple' },
 { emoji: '🍌', bg: '#FFFDE7', sound: 'banana' },
@@ -651,6 +664,7 @@ if (currentCategory === 'tinyping') {
 selectedItems.push({
 id: `tinyping_${item.name}_${fallbackIdx}`,
 type: 'tinyping',
+name: item.name, // 이름 추가
 src: item.src,
 start: item.start,
 end: item.end
@@ -707,9 +721,17 @@ const rot = randomRange(-SCATTER_CONFIG.maxRotateDeg, SCATTER_CONFIG.maxRotateDe
 card.style.setProperty('--tx', `${tx}px`);
 card.style.setProperty('--ty', `${ty}px`);
 card.style.setProperty('--rot', `${rot}deg`);
-const frontContent = (item.type === 'image' || item.type === 'tinyping')
-? `<img src="${item.src}" alt="카드 이미지">`
-: `<span class="emoji">${item.emoji}</span>`;
+
+// 티니핑 모드일 경우 하단에 이름 라벨 추가
+let frontContent = '';
+if (item.type === 'tinyping') {
+frontContent = `<img src="${item.src}" alt="${item.name}"><div class="card-label">${item.name}</div>`;
+} else if (item.type === 'image') {
+frontContent = `<img src="${item.src}" alt="카드 이미지">`;
+} else {
+frontContent = `<span class="emoji">${item.emoji}</span>`;
+}
+
 const frontBg = item.type === 'emoji' ? `style="background-color: ${item.bg}"` : '';
 card.innerHTML = `
 <div class="card-inner">

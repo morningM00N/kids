@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>티니핑 로컬 경로 & PowerShell 다운로드 생성기</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --card: #ffffff;
+      --border: #d8e0ec;
+      --text: #161d29;
+      --muted: #596577;
+      --primary: #e94e77;
+      --secondary: #2f5bea;
+      --accent: #0f9d76;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.45rem;
+    }
+
+    .sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    .field { min-width: 210px; }
+
+    label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.88rem;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    textarea,
+    select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #fbfcfe;
+      color: var(--text);
+    }
+
+    textarea {
+      min-height: 210px;
+      resize: vertical;
+    }
+
+    .btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: var(--secondary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+    }
+    .btn-mini {
+      padding: 3px 8px;
+      font-size: 0.75rem;
+      border-radius: 6px;
+      background: #fff;
+      border: 1px solid var(--border);
+    }
+
+    .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .head h2 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .status {
+      width: 100%;
+      margin: 6px 0 0;
+      font-size: 0.86rem;
+      color: #334155;
+      white-space: pre-wrap;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .preview-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+      background: #fafbfe;
+      font-size: 0.82rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .preview-item.multi {
+      border-color: #f59e0b;
+      background: #fffdf5;
+    }
+
+    .preview-item.unchecked {
+      opacity: 0.5;
+      background: #f1f3f7;
+    }
+
+    .check-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin: 0;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .check-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .check-row input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .multi-badge {
+      font-size: 0.72rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+      font-weight: 700;
+    }
+
+    .preview-item img {
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .picker-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .picker-bar select {
+      padding: 4px 6px;
+      font-size: 0.76rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div>
+      <h1>나무위키 티니핑 로컬 경로 &amp; PowerShell 다운로드 생성기</h1>
+      <p class="sub">
+        <strong>입력 2</strong>에 있는 <code>let tinypings</code> 항목 중 미리보기에서 <strong>체크된 항목</strong>의 <code>src</code>를 로컬 경로로 바꾸고,
+        PowerShell에서 바로 실행할 수 있는 다운로드 명령을 생성합니다.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <div class="field">
+          <label for="folderInput">저장할 폴더명</label>
+          <input id="folderInput" type="text" value="img/teenieping" />
+        </div>
+        <div class="btns">
+          <button id="parseBtn" type="button" class="btn-primary">1. 추출 (모두 체크)</button>
+          <button id="appendBtn" type="button" class="btn-accent">+ 기수 누적 추가</button>
+          <button id="zipBtn" type="button" class="btn-secondary">2. 체크된 이미지 ZIP 다운로드</button>
+        </div>
+        <p id="statusText" class="status">입력 2에 전체 tinypings 배열을 넣고, 입력 1에 나무위키 HTML을 붙여넣은 뒤 [1. 추출 (모두 체크)]를 누르세요.</p>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <label for="htmlInput">입력 1: 나무위키 HTML 소스</label>
+        <textarea id="htmlInput" placeholder="여기에 나무위키 티니핑 HTML 조각을 붙여넣으세요..."></textarea>
+      </div>
+
+      <div class="card">
+        <label for="jsInput">입력 2: 기존 let tinypings 배열 (전체 목록을 여기에 넣으세요)</label>
+        <textarea id="jsInput">let tinypings = [
+  { name: "하츄핑", start: 0.00, end: 1.1, src: "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48L3N2Zz4=" },
+  { name: "바로핑", start: 1.2, end: 2.3, src: "" },
+  { name: "아자핑", start: 2.5, end: 3.6, src: "" },
+  { name: "차차핑", start: 3.9, end: 5.2, src: "" },
+  { name: "라라핑", start: 5.7, end: 6.55, src: "" },
+  { name: "해핑", start: 7.1, end: 8.0, src: "" }
+];</textarea>
+      </div>
+
+      <div class="card">
+        <div class="head">
+          <label for="dictOutput" style="margin:0;">결과 1: 추출된 dict (JSON)</label>
+          <button type="button" class="btn-outline btn-sm" data-copy="dictOutput">복사</button>
+        </div>
+        <textarea id="dictOutput" readonly></textarea>
+      </div>
+
+      <div class="card">
+        <div class="head">
+          <label for="jsOutput" style="margin:0;">결과 2: 체크된 항목 반영된 let tinypings</label>
+          <button type="button" class="btn-outline btn-sm" data-copy="jsOutput">복사</button>
+        </div>
+        <textarea id="jsOutput" readonly></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="head">
+        <h2>추출 미리보기 (체크 <span id="checkedCount">0</span> / 전체 <span id="totalCount">0</span>)</h2>
+        <div class="btns">
+          <button id="checkAllBtn" type="button" class="btn-outline btn-sm">전체 체크</button>
+          <button id="uncheckAllBtn" type="button" class="btn-outline btn-sm">전체 해제</button>
+        </div>
+      </div>
+      <div id="previewList" class="preview-grid"></div>
+    </div>
+
+    <div class="card">
+      <div class="head">
+        <label for="cmdOutput" style="margin:0;">PowerShell 다운로드 명령 (복사 후 PS에 붙여넣기)</label>
+        <button type="button" class="btn-outline btn-sm" data-copy="cmdOutput">복사</button>
+      </div>
+      <textarea id="cmdOutput" style="min-height: 130px;" readonly></textarea>
+    </div>
+  </div>
+
+  <script>
+    let charMap = {};
+
+    function isRealSrc(src) {
+      if (!src) return false;
+      const s = src.trim();
+      if (!s || s.startsWith("data:image/")) return false;
+      return (
+        s.includes("i.namu.wiki") ||
+        s.startsWith("http") ||
+        s.startsWith("//") ||
+        s.startsWith("/")
+      );
+    }
+
+    function toFullUrl(rawSrc) {
+      const s = rawSrc.trim();
+      if (s.startsWith("//")) return "https:" + s;
+      if (s.startsWith("/")) return "https://namu.wiki" + s;
+      return s;
+    }
+
+    function getExt(url) {
+      const m = url.match(/\.(webp|png|jpg|jpeg|gif|svg)(?:\?|$)/i);
+      return m ? m[1].toLowerCase() : "webp";
+    }
+
+    function isPingName(text) {
+      const clean = (text || "").replace(/\s+/g, " ").trim();
+      return clean.length >= 2 && clean.length <= 12 && clean.endsWith("핑");
+    }
+
+    function collectRealImageSrcs(root) {
+      const imgs = Array.from(root.querySelectorAll("img"));
+      const rawList = [];
+      imgs.forEach((img) => {
+        const cand = (img.getAttribute("data-src") || img.getAttribute("src") || "").trim();
+        if (isRealSrc(cand) && !rawList.includes(cand)) {
+          rawList.push(cand);
+        }
+      });
+      return rawList;
+    }
+
+    function addCandidate(map, name, rawSrc) {
+      const url = toFullUrl(rawSrc);
+      const ext = getExt(url);
+      if (!map[name]) {
+        map[name] = { name, checked: true, selectedIdx: 0, candidates: [] };
+      }
+      if (!map[name].candidates.some((c) => c.url === url)) {
+        const idx = map[name].candidates.length + 1;
+        const hashTail = url.split("/").pop()?.split("?")[0]?.slice(-8) || "";
+        map[name].candidates.push({
+          rawSrc,
+          url,
+          ext,
+          label: `사진 ${idx} (${hashTail || ext})`
+        });
+      }
+    }
+
+    function parseNamuHtml(htmlStr) {
+      const doc = new DOMParser().parseFromString(htmlStr, "text/html");
+      const found = {};
+
+      doc.querySelectorAll("a[title]").forEach((a) => {
+        const name = (a.getAttribute("title") || "").trim();
+        if (!isPingName(name)) return;
+        collectRealImageSrcs(a).forEach((raw) => addCandidate(found, name, raw));
+      });
+
+      doc.querySelectorAll("div, tr, td, li").forEach((el) => {
+        const raws = collectRealImageSrcs(el);
+        if (!raws.length) return;
+        const nameNode = Array.from(el.querySelectorAll("span, a, strong, b"))
+          .find((n) => isPingName(n.textContent));
+        if (!nameNode) return;
+        const name = nameNode.textContent.trim();
+        raws.forEach((raw) => addCandidate(found, name, raw));
+      });
+
+      return found;
+    }
+
+    function mergeMaps(baseMap, addedMap) {
+      const merged = { ...baseMap };
+      for (const [name, addedItem] of Object.entries(addedMap)) {
+        if (!merged[name]) {
+          merged[name] = addedItem;
+        } else {
+          addedItem.candidates.forEach((cand) => {
+            if (!merged[name].candidates.some((c) => c.url === cand.url)) {
+              const nextNum = merged[name].candidates.length + 1;
+              const hashTail = cand.url.split("/").pop()?.split("?")[0]?.slice(-8) || "";
+              merged[name].candidates.push({
+                ...cand,
+                label: `사진 ${nextNum} (${hashTail || cand.ext})`
+              });
+            }
+          });
+        }
+      }
+      return merged;
+    }
+
+    function getSelectedCandidate(item) {
+      if (!item || !item.candidates.length) return null;
+      const safeIdx = Math.min(Math.max(item.selectedIdx || 0, 0), item.candidates.length - 1);
+      return item.candidates[safeIdx];
+    }
+
+    function buildUpdatedJs(jsText, map, folder) {
+      const cleanFolder = (folder || "img/teenieping").replace(/^\/+|\/+$/g, "");
+      return jsText.replace(
+        /(\{\s*name:\s*"([^"]+)"[\s\S]*?src:\s*")([^"]*)("[\s\S]*?\})/g,
+        (full, prefix, name, oldSrc, suffix, offset) => {
+          const lineStart = jsText.lastIndexOf("\n", offset - 1) + 1;
+          const linePrefix = jsText.slice(lineStart, offset);
+          if (linePrefix.trimStart().startsWith("//")) return full;
+
+          const item = map[name];
+          if (!item || !item.checked) return full;
+
+          const cand = getSelectedCandidate(item);
+          if (!cand) return full;
+
+          return `${prefix}./${cleanFolder}/${name}.${cand.ext}${suffix}`;
+        }
+      );
+    }
+
+    function buildPsDownloadCommands(items, folder) {
+      const cleanFolder = (folder || "img/teenieping").replace(/^\/+|\/+$/g, "");
+      const psFolder = cleanFolder.replace(/\//g, "\\");
+      const lines = [`New-Item -ItemType Directory -Force -Path "${psFolder}" | Out-Null`];
+      for (const item of items) {
+        const cand = getSelectedCandidate(item);
+        if (!cand) continue;
+        lines.push(
+          `curl.exe -sL -H "Referer: https://namu.wiki/" "${cand.url}" -o "${psFolder}\\${item.name}.${cand.ext}"`
+        );
+      }
+      return lines.join("\n");
+    }
+
+    function updateJsAndDictOnly() {
+      const folder = (document.getElementById("folderInput").value.trim() || "img/teenieping")
+        .replace(/^\/+|\/+$/g, "");
+
+      const dict = {};
+      for (const [name, item] of Object.entries(charMap)) {
+        const cand = getSelectedCandidate(item);
+        if (!cand) continue;
+        dict[name] = {
+          path: `./${folder}/${name}.${cand.ext}`,
+          file: `${name}.${cand.ext}`,
+          url: cand.url,
+          selectedIndex: item.selectedIdx,
+          candidateCount: item.candidates.length,
+          candidates: item.candidates.map((c) => c.url),
+          checked: item.checked
+        };
+      }
+
+      document.getElementById("dictOutput").value = JSON.stringify(dict, null, 2);
+      document.getElementById("jsOutput").value = buildUpdatedJs(
+        document.getElementById("jsInput").value,
+        charMap,
+        folder
+      );
+
+      const allItems = Object.values(charMap);
+      const checkedItems = allItems.filter((i) => i.checked);
+      document.getElementById("checkedCount").textContent = String(checkedItems.length);
+      document.getElementById("totalCount").textContent = String(allItems.length);
+      document.getElementById("cmdOutput").value = buildPsDownloadCommands(checkedItems, folder);
+    }
+
+    function renderPreviewList() {
+      const preview = document.getElementById("previewList");
+      preview.innerHTML = "";
+
+      Object.values(charMap).forEach((item) => {
+        const hasMulti = item.candidates.length > 1;
+        const cand = getSelectedCandidate(item);
+
+        const box = document.createElement("div");
+        box.className =
+          "preview-item" +
+          (hasMulti ? " multi" : "") +
+          (item.checked ? "" : " unchecked");
+
+        const row = document.createElement("label");
+        row.className = "check-row";
+
+        const left = document.createElement("span");
+        left.className = "check-left";
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = item.checked;
+        cb.addEventListener("change", () => {
+          item.checked = cb.checked;
+          box.classList.toggle("unchecked", !item.checked);
+          updateJsAndDictOnly();
+        });
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = item.name;
+        left.append(cb, nameSpan);
+        row.appendChild(left);
+
+        if (hasMulti) {
+          const badge = document.createElement("span");
+          badge.className = "multi-badge";
+          badge.textContent = `${item.candidates.length}장`;
+          row.appendChild(badge);
+        }
+
+        const img = document.createElement("img");
+        img.src = cand ? cand.url : "";
+        img.alt = item.name;
+        img.referrerPolicy = "no-referrer";
+
+        box.append(row, img);
+
+        if (hasMulti) {
+          const picker = document.createElement("div");
+          picker.className = "picker-bar";
+
+          const prevBtn = document.createElement("button");
+          prevBtn.type = "button";
+          prevBtn.className = "btn-mini";
+          prevBtn.textContent = "◀";
+
+          const select = document.createElement("select");
+          item.candidates.forEach((c, idx) => {
+            const opt = document.createElement("option");
+            opt.value = String(idx);
+            opt.textContent = c.label;
+            if (idx === item.selectedIdx) opt.selected = true;
+            select.appendChild(opt);
+          });
+
+          const nextBtn = document.createElement("button");
+          nextBtn.type = "button";
+          nextBtn.className = "btn-mini";
+          nextBtn.textContent = "▶";
+
+          const syncChoice = (nextIdx) => {
+            const total = item.candidates.length;
+            item.selectedIdx = ((nextIdx % total) + total) % total;
+            const chosen = getSelectedCandidate(item);
+            select.value = String(item.selectedIdx);
+            img.src = chosen.url;
+            updateJsAndDictOnly();
+          };
+
+          select.addEventListener("change", () => syncChoice(Number(select.value)));
+          prevBtn.addEventListener("click", () => syncChoice(item.selectedIdx - 1));
+          nextBtn.addEventListener("click", () => syncChoice(item.selectedIdx + 1));
+
+          picker.append(prevBtn, select, nextBtn);
+          box.appendChild(picker);
+        }
+
+        preview.appendChild(box);
+      });
+
+      updateJsAndDictOnly();
+    }
+
+    document.getElementById("parseBtn").addEventListener("click", () => {
+      const html = document.getElementById("htmlInput").value;
+      if (!html.trim()) {
+        document.getElementById("statusText").textContent = "나무위키 HTML 소스를 먼저 입력해 주세요.";
+        return;
+      }
+      charMap = parseNamuHtml(html);
+      renderPreviewList();
+      const multiNames = Object.values(charMap)
+        .filter((i) => i.candidates.length > 1)
+        .map((i) => `${i.name}(${i.candidates.length}장)`);
+      document.getElementById("statusText").textContent =
+        `${Object.keys(charMap).length}개 캐릭터 추출 완료.` +
+        (multiNames.length ? `\n복수 이미지 발견: ${multiNames.join(", ")} — 카드에서 사진을 선택하세요.` : "");
+    });
+
+    document.getElementById("appendBtn").addEventListener("click", () => {
+      const html = document.getElementById("htmlInput").value;
+      if (!html.trim()) {
+        document.getElementById("statusText").textContent = "추가할 HTML 소스를 입력해 주세요.";
+        return;
+      }
+      const added = parseNamuHtml(html);
+      charMap = mergeMaps(charMap, added);
+      renderPreviewList();
+      document.getElementById("statusText").textContent =
+        `누적 총 ${Object.keys(charMap).length}개 캐릭터가 반영되었습니다.`;
+    });
+
+    document.getElementById("folderInput").addEventListener("input", updateJsAndDictOnly);
+    document.getElementById("jsInput").addEventListener("input", updateJsAndDictOnly);
+
+    document.getElementById("checkAllBtn").addEventListener("click", () => {
+      Object.values(charMap).forEach((i) => (i.checked = true));
+      renderPreviewList();
+    });
+
+    document.getElementById("uncheckAllBtn").addEventListener("click", () => {
+      Object.values(charMap).forEach((i) => (i.checked = false));
+      renderPreviewList();
+    });
+
+    document.getElementById("zipBtn").addEventListener("click", async () => {
+      const targets = Object.values(charMap).filter((i) => i.checked);
+      if (!targets.length) {
+        document.getElementById("statusText").textContent = "체크된 티니핑이 없습니다.";
+        return;
+      }
+      if (typeof JSZip === "undefined") {
+        document.getElementById("statusText").textContent = "JSZip 라이브러리를 불러오지 못했습니다.";
+        return;
+      }
+
+      const folder = (document.getElementById("folderInput").value.trim() || "img/teenieping")
+        .replace(/^\/+|\/+$/g, "");
+      const zip = new JSZip();
+      const zipFolder = zip.folder(folder);
+      const statusEl = document.getElementById("statusText");
+      const failedItems = [];
+      let okCount = 0;
+
+      for (let i = 0; i < targets.length; i++) {
+        const item = targets[i];
+        const cand = getSelectedCandidate(item);
+        if (!cand) continue;
+        statusEl.textContent = `ZIP에 이미지 담는 중 (${i + 1}/${targets.length}): ${item.name}...`;
+        try {
+          const resp = await fetch(cand.url, { mode: "cors", referrerPolicy: "no-referrer" });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const blob = await resp.blob();
+          zipFolder.file(`${item.name}.${cand.ext}`, blob);
+          okCount++;
+        } catch {
+          failedItems.push(item);
+        }
+      }
+
+      zipFolder.file("tinypings_dict.json", document.getElementById("dictOutput").value);
+      zipFolder.file("tinypings_local.js", document.getElementById("jsOutput").value);
+
+      const content = await zip.generateAsync({ type: "blob" });
+      const zipFileName = folder.replace(/\//g, "_") + ".zip";
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(content);
+      a.download = zipFileName;
+      a.click();
+      URL.revokeObjectURL(a.href);
+
+      if (failedItems.length === 0) {
+        statusEl.textContent =
+          `완료! ${zipFileName} 다운로드됨 (선택한 이미지 ${okCount}개 전부 포함)`;
+      } else {
+        document.getElementById("cmdOutput").value = buildPsDownloadCommands(failedItems, folder);
+        statusEl.textContent =
+          `${zipFileName} 생성됨 (브라우저 직접 다운로드 성공 ${okCount}개 / CORS 차단 ${failedItems.length}개).\n` +
+          `CORS로 빠진 ${failedItems.length}개는 아래 PowerShell 명령으로 받으세요.`;
+      }
+    });
+
+    document.querySelectorAll("[data-copy]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const el = document.getElementById(btn.getAttribute("data-copy"));
+        navigator.clipboard.writeText(el.value);
+      });
+    });
+  </script>
+</body>
+</html>
