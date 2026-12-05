@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>REFLEC 채보 에디터</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --panel-2: #1a2333;
+      --border: #273449;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #38bdf8;
+      --just: #fde047;
+      --multi: #f472b6;
+      --long: #34d399;
+      --chain: #fb923c;
+      --danger: #f87171;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 320px 1fr 450px;
+      gap: 12px;
+      padding: 12px;
+      min-height: calc(100vh - 52px);
+    }
+
+    @media (max-width: 1280px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-family: inherit;
+    }
+
+    input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    textarea {
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+    }
+
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    button:hover {
+      background: #233047;
+      border-color: #3b4f70;
+    }
+
+    button.sm {
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+
+    button.primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+
+    button.primary:hover {
+      background: #0369a1;
+    }
+
+    button.warn {
+      background: rgba(250, 204, 21, 0.15);
+      border-color: rgba(250, 204, 21, 0.55);
+      color: var(--just);
+    }
+
+    button.danger {
+      background: rgba(248, 113, 113, 0.14);
+      border-color: rgba(248, 113, 113, 0.45);
+      color: var(--danger);
+    }
+
+    .stage-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    canvas#stage {
+      width: 100%;
+      max-width: 480px;
+      aspect-ratio: 3 / 4;
+      background: #070b12;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      touch-action: none;
+      display: block;
+    }
+
+    .transport-box {
+      width: 100%;
+      max-width: 480px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .time-readout {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .ms-big {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--just);
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .note-list {
+      max-height: 290px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-right: 2px;
+    }
+
+    .note-item {
+      display: grid;
+      grid-template-columns: 22px 1fr 140px;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--panel-2);
+      border: 1px solid transparent;
+      font-size: 11.5px;
+    }
+
+    .note-item:hover {
+      border-color: #3b4f70;
+    }
+
+    .note-item.active {
+      border-color: var(--just);
+      background: rgba(253, 224, 71, 0.14);
+    }
+
+    .note-meta-btn {
+      background: transparent;
+      border: none;
+      padding: 0;
+      text-align: left;
+      color: inherit;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      width: 100%;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .note-meta-btn:hover {
+      background: transparent;
+    }
+
+    .note-lyric-input {
+      padding: 4px 6px !important;
+      font-size: 11.5px !important;
+    }
+
+    .tag {
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .tag-single { background: rgba(56, 189, 248, 0.2); color: var(--accent); }
+    .tag-multi { background: rgba(244, 114, 182, 0.2); color: var(--multi); }
+    .tag-long { background: rgba(52, 211, 153, 0.2); color: var(--long); }
+    .tag-chain { background: rgba(251, 146, 60, 0.2); color: var(--chain); }
+
+    .attr-panel, .batch-panel {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .batch-panel {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(14, 116, 144, 0.14);
+    }
+
+    .status-bar {
+      font-size: 11.5px;
+      color: var(--muted);
+      padding: 6px 8px;
+      background: var(--panel-2);
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>REFLEC 채보 에디터</h1>
+    <div class="top-actions">
+      <button class="primary" id="btnDownloadJs">a.js 다운로드</button>
+      <button id="btnCopyJs">JS 코드 복사</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- 좌측: MP3 & 구간 균등 생성 -->
+    <div class="card">
+      <div class="card-title">1. 곡 & MP3</div>
+
+      <label>
+        MP3 파일 선택
+        <input type="file" id="audioFile" accept="audio/*" />
+      </label>
+
+      <div class="grid-2">
+        <label>
+          곡 제목
+          <input type="text" id="metaTitle" value="Song A" />
+        </label>
+        <label>
+          a.js 오디오 경로
+          <input type="text" id="metaAudioPath" value="./audio/a.mp3" />
+        </label>
+      </div>
+
+      <label>
+        Approach 시간 (ms · 2200 = 절반 속도)
+        <input type="number" id="metaApproachMs" value="2200" min="200" max="6000" step="10" />
+      </label>
+
+      <div class="card-title" style="margin-top: 4px;">2. 구간 균등 노트 생성 (4/4박자 기준)</div>
+
+      <div class="grid-3">
+        <label>
+          시작 시간 (ms)
+          <input type="number" id="spanStartMs" value="2180" min="0" step="10" />
+        </label>
+        <label>
+          끝 시간 (ms)
+          <input type="number" id="spanEndMs" value="16687" min="0" step="10" />
+        </label>
+        <label>
+          노트 개수 (N)
+          <input type="number" id="spanCount" value="15" min="1" max="512" step="1" />
+        </label>
+      </div>
+
+      <div class="grid-2">
+        <label>
+          기본 타입
+          <select id="defaultType">
+            <option value="single">싱글 (single)</option>
+            <option value="multi">멀티 (multi - 반짝임)</option>
+            <option value="long">롱 프레스 (long)</option>
+            <option value="chain">등간격 연결 (chain - 선분)</option>
+          </select>
+        </label>
+        <label>
+          기본 목적지
+          <select id="defaultZone">
+            <option value="line">하단 라인 (line)</option>
+            <option value="front_left">앞쪽 좌측 (front_left)</option>
+            <option value="front_right">앞쪽 우측 (front_right)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="grid-2">
+        <label>
+          라인 pos (0.00 ~ 1.00)
+          <input type="number" id="defaultPos" value="0.50" min="0" max="1" step="0.01" />
+        </label>
+        <label>
+          벽 반사 (bounce)
+          <select id="defaultBounce">
+            <option value="none">없음 (none)</option>
+            <option value="left">좌측 반사 (left)</option>
+            <option value="right">우측 반사 (right)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="grid-2">
+        <label>
+          기본 멀티 영역
+          <select id="defaultMultiScope">
+            <option value="line">라인 멀티 (line)</option>
+            <option value="front">앞쪽 2개 멀티 (front)</option>
+          </select>
+        </label>
+        <label>
+          멀티 라인 pos 목록
+          <input type="text" id="defaultMultiTargets" value="0.25, 0.75" />
+        </label>
+      </div>
+
+      <button class="warn" id="btnGenerateEven">+ 구간에 N개 균등 노트 찍기</button>
+      <div class="status-bar" id="statusBar">Space: single 노트 생성 · ↑/↓: 재생시간 이동 · 클릭(Shift+클릭): 선택</div>
+    </div>
+
+    <!-- 중앙: 스테이지 미리보기 & 재생 제어 -->
+    <div class="card stage-wrap">
+      <div class="card-title" style="width: 100%;">
+        <span>스테이지 미리보기</span>
+        <span id="playStateBadge" style="color: var(--accent);">PAUSED</span>
+      </div>
+
+      <canvas id="stage" width="480" height="640"></canvas>
+
+      <div class="transport-box">
+        <div class="time-readout">
+          <div class="row" style="gap: 6px;">
+            <span class="ms-big" id="clockMs">0 ms</span>
+            <button class="sm" id="btnSetSpanStart">시작 시간으로</button>
+            <button class="sm" id="btnSetSpanEnd">끝 시간으로</button>
+          </div>
+          <span id="clockSec" style="color: var(--muted);">0.000 s</span>
+        </div>
+
+        <div class="row" style="gap: 8px; align-items: center;">
+          <input
+            type="range"
+            id="seekBar"
+            min="0"
+            max="95321"
+            value="0"
+            step="10"
+            style="flex: 1; accent-color: var(--accent); cursor: pointer;"
+          />
+          <span id="seekMaxMs" class="hint" style="font-family: monospace;">/ 95321 ms</span>
+        </div>
+
+        <div class="grid-3">
+          <button class="primary" id="btnTogglePlay">재생 / 일시정지</button>
+          <button id="btnNudgeNoteLeft">◀ 선택 -10ms (←)</button>
+          <button id="btnNudgeNoteRight">선택 +10ms (→) ▶</button>
+        </div>
+
+        <div class="hint">
+          · <b>Space</b>: 현재 시간에 <code>single</code> 노트 1개 생성 · <b>↑ / ↓</b>: 재생 시간 이동 (<code>Shift</code> 시 10배)<br />
+          · 화면의 노트(<code>single</code>/<code>chain</code>/<code>multi</code>/<code>long</code>) 클릭 시 선택 (<code>Shift + 클릭</code> 다중 선택)<br />
+          · 선택 후 <b>← / →</b>: 도착 시간 <b>±10ms</b> (<code>Shift</code> 시 10배) · 타이핑 시 가사 메모 입력
+        </div>
+      </div>
+    </div>
+
+    <!-- 우측: 체크박스 일괄 변경 + 노트 리스트 + 단일 속성 편집 + a.js -->
+    <div class="card">
+      <div class="card-title">
+        <span>노트 순서 리스트 (<span id="checkedCountLabel">0</span> 체크 / <span id="noteCountLabel">0</span>개)</span>
+        <div class="row" style="gap: 4px;">
+          <button class="sm" id="btnCheckAll">전체 체크</button>
+          <button class="sm" id="btnUncheckAll">체크 해제</button>
+          <button class="danger sm" id="btnClearAll">전체 삭제</button>
+        </div>
+      </div>
+
+      <div class="note-list" id="noteList"></div>
+
+      <div class="batch-panel" id="batchPanel" style="display: none;">
+        <div style="font-weight: 700; color: #7dd3fc;">
+          체크된 노트 일괄 변경 (<span id="batchCountText">0</span>개 체크됨)
+        </div>
+        <div class="grid-3">
+          <label>
+            일괄 타입
+            <select id="batchType">
+              <option value="__keep__">(변경 안 함)</option>
+              <option value="single">single</option>
+              <option value="multi">multi</option>
+              <option value="long">long</option>
+              <option value="chain">chain</option>
+            </select>
+          </label>
+          <label>
+            일괄 벽 반사
+            <select id="batchBounce">
+              <option value="__keep__">(변경 안 함)</option>
+              <option value="none">none</option>
+              <option value="left">left</option>
+              <option value="right">right</option>
+            </select>
+          </label>
+          <label>
+            일괄 목적지
+            <select id="batchZone">
+              <option value="__keep__">(변경 안 함)</option>
+              <option value="line">line</option>
+              <option value="front_left">front_left</option>
+              <option value="front_right">front_right</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <button class="primary sm" id="btnApplyBatch">체크된 노트 전체에 적용</button>
+          <button class="danger sm" id="btnDeleteChecked">체크된 노트 일괄 삭제</button>
+        </div>
+      </div>
+
+      <div class="card-title" style="margin-top: 4px;">
+        <span>선택 노트 Attribute 편집</span>
+        <button class="danger sm" id="btnDeleteSingle">선택 삭제</button>
+      </div>
+
+      <div class="attr-panel" id="attrPanel">
+        <div class="hint" id="noSelectionMsg">화면이나 리스트에서 노트를 선택하면 속성을 바꿀 수 있습니다.</div>
+
+        <div id="attrForm" style="display: none; flex-direction: column; gap: 8px;">
+          <div class="grid-2">
+            <label>
+              타입 (type)
+              <select id="attrType">
+                <option value="single">single</option>
+                <option value="multi">multi (반짝임)</option>
+                <option value="long">long (롱 프레스)</option>
+                <option value="chain">chain (등간격 선분)</option>
+              </select>
+            </label>
+            <label>
+              목적지 (zone)
+              <select id="attrZone">
+                <option value="line">line</option>
+                <option value="front_left">front_left</option>
+                <option value="front_right">front_right</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="grid-3">
+            <label>
+              도착 시각 (timeMs)
+              <input type="number" id="attrTimeMs" step="10" min="0" />
+            </label>
+            <label>
+              라인 위치 (pos 0~1)
+              <input type="number" id="attrPos" step="0.01" min="0" max="1" />
+            </label>
+            <label>
+              벽 반사 (bounce)
+              <select id="attrBounce">
+                <option value="none">none</option>
+                <option value="left">left</option>
+                <option value="right">right</option>
+              </select>
+            </label>
+          </div>
+
+          <label>
+            가사 메모 (lyric · 선택 후 직접 타이핑 가능)
+            <input type="text" id="attrLyric" placeholder="이 노트 타이밍의 가사" />
+          </label>
+
+          <div id="attrLongGroup" class="grid-2" style="display: none;">
+            <label>
+              롱 종료 시각 (endMs)
+              <input type="number" id="attrEndMs" step="10" min="0" />
+            </label>
+            <label>
+              롱 유지 길이 (ms)
+              <input type="number" id="attrLongDur" step="10" min="10" />
+            </label>
+          </div>
+
+          <div id="attrChainGroup" class="grid-2" style="display: none;">
+            <label>
+              등간격 간격 (intervalMs)
+              <input type="number" id="attrIntervalMs" step="10" min="10" />
+            </label>
+            <label>
+              도트 개수 (count)
+              <input type="number" id="attrCount" step="1" min="2" max="64" />
+            </label>
+          </div>
+
+          <div id="attrMultiGroup" style="display: none;">
+            <div class="grid-2">
+              <label>
+                멀티 목적지 영역 (scope)
+                <select id="attrMultiScope">
+                  <option value="line">line (라인 다중 pos)</option>
+                  <option value="front">front (front_left + front_right)</option>
+                </select>
+              </label>
+              <label>
+                멀티 라인 pos 목록 (쉼표 구분)
+                <input type="text" id="attrMultiLinePos" value="0.25, 0.75" />
+              </label>
+            </div>
+          </div>
+
+          <div class="row">
+            <button id="btnAttrMinus10">-10ms</button>
+            <button id="btnAttrPlus10">+10ms</button>
+            <button id="btnAttrJumpToNote">이 노트로 이동</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-title" style="margin-top: 4px;">
+        <span>a.js 미리보기</span>
+        <button id="btnRefreshJs">갱신</button>
+      </div>
+      <textarea id="jsPreview" readonly style="min-height: 130px;"></textarea>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "reflec_chart_editor_v1";
+
+    const state = {
+      notes: [],
+      checkedIds: [],
+      selectedIds: [],
+      primarySelectedId: null,
+      audioUrl: null,
+      audioCtx: null,
+      isPlaying: false,
+      isScrubbing: false,
+      currentMs: 0,
+      prevMs: 0,
+      lastPerfNow: null,
+      touchScrollActive: false,
+      lastTouchY: 0
+    };
+
+    const el = (id) => document.getElementById(id);
+    const audioEl = new Audio();
+    audioEl.preload = "auto";
+
+    function ensureAudioContext() {
+      if (!state.audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        state.audioCtx = new Ctx();
+      }
+      if (state.audioCtx.state === "suspended") {
+        state.audioCtx.resume().catch(() => {});
+      }
+      return state.audioCtx;
+    }
+
+    function playJustBeep(freq = 1046) {
+      const ctx = ensureAudioContext();
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.2, now + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.06);
+    }
+
+    function setStatus(msg) {
+      el("statusBar").textContent = msg;
+    }
+
+    function makeId() {
+      return "n_" + Math.random().toString(36).slice(2, 7);
+    }
+
+    function getSortedNotes() {
+      return [...state.notes].sort((a, b) => a.timeMs - b.timeMs);
+    }
+
+    function getNoteNumberMap() {
+      const sorted = getSortedNotes();
+      const map = new Map();
+      sorted.forEach((n, idx) => map.set(n.id, idx + 1));
+      return map;
+    }
+
+    function scrollListToNote(noteId) {
+      if (!noteId) return;
+      const itemEl = el("noteList")?.querySelector(`[data-note-id="${noteId}"]`);
+      if (itemEl) {
+        itemEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+
+    function setCurrentTimeMs(targetMs) {
+      const maxMs = getSongDurationMs();
+      const clamped = Math.max(0, Math.min(maxMs, Math.round(targetMs)));
+      state.currentMs = clamped;
+      state.prevMs = clamped;
+      if (audioEl.src) {
+        audioEl.currentTime = clamped / 1000;
+      }
+    }
+
+    function movePlaybackTime(deltaMs) {
+      if (state.isPlaying) {
+        setPlayState(false);
+      }
+      setCurrentTimeMs(state.currentMs + deltaMs);
+      syncSeekBar();
+      saveToLocalStorage();
+      renderStage();
+      setStatus(`재생 시간 이동: ${state.currentMs}ms (${deltaMs > 0 ? "+" : ""}${deltaMs}ms)`);
+    }
+
+    function syncSelectionValidity() {
+      const validSet = new Set(state.notes.map((n) => n.id));
+      state.checkedIds = [...new Set(state.checkedIds.filter((id) => validSet.has(id)))];
+      state.selectedIds = [...new Set(state.selectedIds.filter((id) => validSet.has(id)))];
+      if (!state.primarySelectedId || !validSet.has(state.primarySelectedId)) {
+        state.primarySelectedId = state.selectedIds[state.selectedIds.length - 1] || null;
+      }
+    }
+
+    function jumpToNoteTime(note) {
+      if (!note) return;
+      state.selectedIds = [note.id];
+      state.primarySelectedId = note.id;
+      setPlayState(false);
+      setCurrentTimeMs(note.timeMs);
+    }
+
+    function saveToLocalStorage() {
+      try {
+        syncSelectionValidity();
+        const data = {
+          meta: {
+            title: el("metaTitle").value,
+            audio: el("metaAudioPath").value,
+            approachMs: Number(el("metaApproachMs").value) || 2200
+          },
+          span: {
+            startMs: Number(el("spanStartMs").value) || 0,
+            endMs: Number(el("spanEndMs").value) || 0,
+            count: parseInt(el("spanCount").value, 10) || 1,
+            defaultType: el("defaultType").value,
+            defaultZone: el("defaultZone").value,
+            defaultPos: Number(el("defaultPos").value) || 0.5,
+            defaultBounce: el("defaultBounce").value,
+            defaultMultiScope: el("defaultMultiScope").value,
+            defaultMultiTargets: el("defaultMultiTargets").value
+          },
+          currentMs: state.currentMs,
+          checkedIds: state.checkedIds,
+          selectedIds: state.selectedIds,
+          primarySelectedId: state.primarySelectedId,
+          notes: state.notes
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (err) {
+        console.warn("localStorage 저장 실패:", err);
+      }
+    }
+
+    function loadFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+
+        if (data.meta) {
+          if (typeof data.meta.title === "string") el("metaTitle").value = data.meta.title;
+          if (typeof data.meta.audio === "string") el("metaAudioPath").value = data.meta.audio;
+          if (typeof data.meta.approachMs === "number") el("metaApproachMs").value = String(data.meta.approachMs);
+        }
+
+        if (data.span) {
+          if (typeof data.span.startMs === "number") el("spanStartMs").value = String(data.span.startMs);
+          if (typeof data.span.endMs === "number") el("spanEndMs").value = String(data.span.endMs);
+          if (typeof data.span.count === "number") el("spanCount").value = String(data.span.count);
+          if (data.span.defaultType) el("defaultType").value = data.span.defaultType;
+          if (data.span.defaultZone) el("defaultZone").value = data.span.defaultZone;
+          if (typeof data.span.defaultPos === "number") el("defaultPos").value = data.span.defaultPos.toFixed(2);
+          if (data.span.defaultBounce) el("defaultBounce").value = data.span.defaultBounce;
+          if (data.span.defaultMultiScope) el("defaultMultiScope").value = data.span.defaultMultiScope;
+          if (typeof data.span.defaultMultiTargets === "string") {
+            el("defaultMultiTargets").value = data.span.defaultMultiTargets;
+          }
+        }
+
+        if (Array.isArray(data.notes)) {
+          state.notes = data.notes;
+        }
+        if (typeof data.currentMs === "number") {
+          state.currentMs = Math.max(0, Math.round(data.currentMs));
+          state.prevMs = state.currentMs;
+        }
+        state.checkedIds = Array.isArray(data.checkedIds) ? data.checkedIds : [];
+        if (Array.isArray(data.selectedIds)) {
+          state.selectedIds = data.selectedIds;
+        } else if (typeof data.selectedId === "string") {
+          state.selectedIds = [data.selectedId];
+        }
+        state.primarySelectedId = typeof data.primarySelectedId === "string"
+          ? data.primarySelectedId
+          : state.selectedIds[state.selectedIds.length - 1] || null;
+        syncSelectionValidity();
+        return true;
+      } catch (err) {
+        console.warn("localStorage 불러오기 실패:", err);
+        return false;
+      }
+    }
+
+    function clearLocalStorage() {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (err) {
+        console.warn("localStorage 삭제 실패:", err);
+      }
+    }
+
+    function getSongDurationMs() {
+      const audioDurMs =
+        audioEl.src && Number.isFinite(audioEl.duration) && audioEl.duration > 0
+          ? Math.round(audioEl.duration * 1000)
+          : 0;
+
+      let maxNoteMs = 0;
+      for (const n of state.notes) {
+        const endCandidate =
+          n.type === "long"
+            ? (n.endMs ?? n.timeMs)
+            : n.type === "chain"
+            ? n.timeMs + ((n.count || 1) - 1) * (n.intervalMs || 0)
+            : n.timeMs;
+        if (endCandidate > maxNoteMs) maxNoteMs = endCandidate;
+      }
+
+      return Math.max(audioDurMs, maxNoteMs, 95321);
+    }
+
+    function syncSeekBar() {
+      const bar = el("seekBar");
+      if (!bar) return;
+      const maxMs = getSongDurationMs();
+      bar.max = String(maxMs);
+      bar.value = String(Math.min(maxMs, Math.max(0, Math.round(state.currentMs))));
+      if (el("seekMaxMs")) {
+        el("seekMaxMs").textContent = `/ ${maxMs} ms`;
+      }
+    }
+
+    ["metaTitle", "metaAudioPath", "metaApproachMs", "spanStartMs", "spanEndMs", "spanCount", "defaultType", "defaultZone", "defaultPos", "defaultBounce", "defaultMultiScope", "defaultMultiTargets"]
+      .forEach((id) => {
+        el(id).addEventListener("input", () => {
+          saveToLocalStorage();
+          refreshJsPreview();
+          renderStage();
+        });
+        el(id).addEventListener("change", () => {
+          saveToLocalStorage();
+          refreshJsPreview();
+          renderStage();
+        });
+      });
+
+    el("audioFile").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (state.audioUrl) URL.revokeObjectURL(state.audioUrl);
+      state.audioUrl = URL.createObjectURL(file);
+      audioEl.src = state.audioUrl;
+      audioEl.currentTime = state.currentMs / 1000;
+      if (!el("metaAudioPath").value.includes("/")) {
+        el("metaAudioPath").value = `./audio/${file.name}`;
+      }
+      setStatus(`MP3 로드됨: ${file.name} (저장된 ${state.currentMs}ms 위치 동기화)`);
+      refreshAll();
+    });
+
+    audioEl.addEventListener("loadedmetadata", () => {
+      syncSeekBar();
+    });
+
+    el("btnSetSpanStart").addEventListener("click", () => {
+      const t = Math.round(state.currentMs);
+      el("spanStartMs").value = String(t);
+      saveToLocalStorage();
+      setStatus(`구간 시작 시간을 ${t}ms로 설정했습니다.`);
+    });
+
+    el("btnSetSpanEnd").addEventListener("click", () => {
+      const t = Math.round(state.currentMs);
+      el("spanEndMs").value = String(t);
+      saveToLocalStorage();
+      setStatus(`구간 끝 시간을 ${t}ms로 설정했습니다.`);
+    });
+
+    el("seekBar").addEventListener("input", (e) => {
+      state.isScrubbing = true;
+      if (state.isPlaying) {
+        setPlayState(false);
+      }
+      setCurrentTimeMs(Number(e.target.value) || 0);
+      el("clockMs").textContent = `${state.currentMs} ms`;
+      el("clockSec").textContent = `${(state.currentMs / 1000).toFixed(3)} s`;
+      renderStage();
+    });
+
+    el("seekBar").addEventListener("change", () => {
+      state.isScrubbing = false;
+      refreshAll();
+    });
+
+    function setPlayState(play) {
+      if (play) {
+        ensureAudioContext();
+        state.isPlaying = true;
+        state.lastPerfNow = performance.now();
+        state.prevMs = state.currentMs;
+        if (audioEl.src) {
+          audioEl.currentTime = state.currentMs / 1000;
+          audioEl.play().catch(() => {});
+        }
+        el("playStateBadge").textContent = "PLAYING";
+        el("playStateBadge").style.color = "var(--long)";
+      } else {
+        state.isPlaying = false;
+        state.lastPerfNow = null;
+        audioEl.pause();
+        if (audioEl.src) {
+          state.currentMs = Math.max(0, Math.round(audioEl.currentTime * 1000));
+        }
+        state.prevMs = state.currentMs;
+        el("playStateBadge").textContent = "PAUSED";
+        el("playStateBadge").style.color = "var(--accent)";
+        refreshAll();
+      }
+    }
+
+    el("btnTogglePlay").addEventListener("click", () => setPlayState(!state.isPlaying));
+
+    function buildMultiTargets(scope, rawLinePosStr, fallbackPos = 0.5, bounce = "none") {
+      if (scope === "front") {
+        return [
+          { zone: "front_left", pos: 0.25, bounce },
+          { zone: "front_right", pos: 0.75, bounce }
+        ];
+      }
+      const parsed = String(rawLinePosStr || "")
+        .split(",")
+        .map((s) => Number(s.trim()))
+        .filter((v) => !Number.isNaN(v))
+        .map((v) => Math.max(0, Math.min(1, Number(v.toFixed(2)))));
+      const list = parsed.length > 0 ? parsed : [fallbackPos];
+      return list.map((p, idx) => ({
+        zone: "line",
+        pos: p,
+        bounce: idx === 0 ? bounce : "none"
+      }));
+    }
+
+    function createNoteAtTime(tMs, forceSingle = false) {
+      const type = forceSingle ? "single" : el("defaultType").value;
+      const zone = forceSingle ? "line" : el("defaultZone").value;
+      const pos = Math.max(0, Math.min(1, Number(el("defaultPos").value) || 0.5));
+      const bounce = forceSingle ? "none" : el("defaultBounce").value;
+
+      if (type === "single") {
+        return { id: makeId(), type: "single", zone, pos, bounce, timeMs: tMs, lyric: "" };
+      }
+      if (type === "multi") {
+        const scope = el("defaultMultiScope").value === "front" ? "front" : "line";
+        const targets = buildMultiTargets(scope, el("defaultMultiTargets").value, pos, bounce);
+        return {
+          id: makeId(),
+          type: "multi",
+          scope,
+          zone: scope === "front" ? "front_left" : "line",
+          pos: targets[0]?.pos ?? pos,
+          bounce,
+          timeMs: tMs,
+          sparkle: true,
+          targets,
+          lyric: ""
+        };
+      }
+      if (type === "long") {
+        return { id: makeId(), type: "long", zone, pos, bounce, timeMs: tMs, endMs: tMs + 600, lyric: "" };
+      }
+      return {
+        id: makeId(),
+        type: "chain",
+        zone,
+        pos,
+        bounce,
+        timeMs: tMs,
+        intervalMs: 150,
+        count: 3,
+        connectSegments: true,
+        lyric: ""
+      };
+    }
+
+    function stampSingleAtCurrentTime() {
+      const tMs = Math.max(0, Math.round(state.currentMs));
+      const note = createNoteAtTime(tMs, true);
+      state.notes.push(note);
+      state.selectedIds = [note.id];
+      state.primarySelectedId = note.id;
+      refreshAll();
+      const num = getNoteNumberMap().get(note.id) || "";
+      setStatus(`현재 시간(${tMs}ms)에 #${num} single 노트 생성됨`);
+    }
+
+    function nudgeSelectedNotesArrivalTime(deltaMs) {
+      if (state.selectedIds.length === 0) {
+        setStatus("먼저 도착 시간을 조정할 노트를 선택하세요.");
+        return;
+      }
+      const selSet = new Set(state.selectedIds);
+      let count = 0;
+      for (const n of state.notes) {
+        if (!selSet.has(n.id)) continue;
+        const prevTime = n.timeMs;
+        const nextTime = Math.max(0, n.timeMs + deltaMs);
+        const actualDelta = nextTime - prevTime;
+        n.timeMs = nextTime;
+        if (n.type === "long" && typeof n.endMs === "number") {
+          n.endMs = Math.max(n.timeMs + 10, n.endMs + actualDelta);
+        }
+        count++;
+      }
+      refreshAll();
+      setStatus(`선택 노트 ${count}개 도착 시간 조정 (${deltaMs > 0 ? "+" : ""}${deltaMs}ms)`);
+    }
+
+    el("btnNudgeNoteLeft").addEventListener("click", (e) => {
+      nudgeSelectedNotesArrivalTime(e.shiftKey ? -100 : -10);
+    });
+    el("btnNudgeNoteRight").addEventListener("click", (e) => {
+      nudgeSelectedNotesArrivalTime(e.shiftKey ? 100 : 10);
+    });
+
+    window.addEventListener("keydown", (e) => {
+      const tag = document.activeElement?.tagName;
+      const isFormField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+
+      if (e.code === "Space") {
+        if (isFormField) return;
+        e.preventDefault();
+        stampSingleAtCurrentTime();
+        return;
+      }
+
+      if (e.key === "ArrowUp") {
+        if (isFormField) return;
+        e.preventDefault();
+        movePlaybackTime(e.shiftKey ? 500 : 50);
+        return;
+      }
+
+      if (e.key === "ArrowDown") {
+        if (isFormField) return;
+        e.preventDefault();
+        movePlaybackTime(e.shiftKey ? -500 : -50);
+        return;
+      }
+
+      if (e.key === "ArrowLeft") {
+        if (isFormField) return;
+        e.preventDefault();
+        nudgeSelectedNotesArrivalTime(e.shiftKey ? -100 : -10);
+        return;
+      }
+
+      if (e.key === "ArrowRight") {
+        if (isFormField) return;
+        e.preventDefault();
+        nudgeSelectedNotesArrivalTime(e.shiftKey ? 100 : 10);
+        return;
+      }
+
+      const primary = getPrimaryNote();
+      if (!isFormField && primary && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.key === "Backspace") {
+          e.preventDefault();
+          primary.lyric = (primary.lyric || "").slice(0, -1);
+          refreshAll();
+          setStatus(`#${getNoteNumberMap().get(primary.id)} 가사 메모: "${primary.lyric}"`);
+          return;
+        }
+        if (e.key.length === 1) {
+          e.preventDefault();
+          primary.lyric = (primary.lyric || "") + e.key;
+          refreshAll();
+          setStatus(`#${getNoteNumberMap().get(primary.id)} 가사 메모: "${primary.lyric}"`);
+        }
+      }
+    });
+
+    el("btnGenerateEven").addEventListener("click", () => {
+      const startMs = Math.max(0, Math.round(Number(el("spanStartMs").value) || 0));
+      const endMs = Math.max(startMs, Math.round(Number(el("spanEndMs").value) || startMs));
+      const count = Math.max(1, Math.min(512, parseInt(el("spanCount").value, 10) || 1));
+
+      const times = [];
+      if (count === 1) {
+        times.push(startMs);
+      } else {
+        for (let k = 0; k < count; k++) {
+          const t = Math.round(startMs + (k * (endMs - startMs)) / (count - 1));
+          times.push(t);
+        }
+      }
+
+      let lastCreated = null;
+      for (const tMs of times) {
+        const note = createNoteAtTime(tMs, false);
+        state.notes.push(note);
+        lastCreated = note;
+      }
+      if (lastCreated) {
+        state.selectedIds = [lastCreated.id];
+        state.primarySelectedId = lastCreated.id;
+      }
+
+      refreshAll();
+      setStatus(`${startMs}ms ~ ${endMs}ms 구간에 ${count}개 균등 생성 완료`);
+    });
+
+    function applyTypeToNote(n, newType, zoneOverride = null) {
+      const zone = zoneOverride || n.zone || "line";
+      const pos = n.pos ?? 0.5;
+      const bounce = n.bounce || "none";
+      n.type = newType;
+      n.zone = zone;
+      n.pos = pos;
+      n.bounce = bounce;
+
+      if (newType === "long") {
+        n.endMs = Math.max(n.timeMs + 10, n.endMs ?? n.timeMs + 600);
+        delete n.intervalMs;
+        delete n.count;
+        delete n.connectSegments;
+        delete n.scope;
+        delete n.targets;
+        delete n.sparkle;
+      } else if (newType === "chain") {
+        n.intervalMs = n.intervalMs ?? 150;
+        n.count = n.count ?? 3;
+        n.connectSegments = true;
+        delete n.endMs;
+        delete n.scope;
+        delete n.targets;
+        delete n.sparkle;
+      } else if (newType === "multi") {
+        const scope = zone === "front_left" || zone === "front_right"
+          ? "front"
+          : (el("attrMultiScope").value === "front" ? "front" : "line");
+        const targets = buildMultiTargets(scope, el("attrMultiLinePos").value, pos, bounce);
+        n.scope = scope;
+        n.zone = targets[0]?.zone || zone;
+        n.sparkle = true;
+        n.targets = targets;
+        delete n.endMs;
+        delete n.intervalMs;
+        delete n.count;
+        delete n.connectSegments;
+      } else {
+        delete n.endMs;
+        delete n.intervalMs;
+        delete n.count;
+        delete n.connectSegments;
+        delete n.scope;
+        delete n.targets;
+        delete n.sparkle;
+      }
+    }
+
+    el("btnApplyBatch").addEventListener("click", () => {
+      if (state.checkedIds.length === 0) return;
+      const bType = el("batchType").value;
+      const bBounce = el("batchBounce").value;
+      const bZone = el("batchZone").value;
+
+      const checkedSet = new Set(state.checkedIds);
+      let count = 0;
+
+      for (const n of state.notes) {
+        if (!checkedSet.has(n.id)) continue;
+        if (bBounce !== "__keep__") {
+          n.bounce = bBounce;
+          if (n.type === "multi" && Array.isArray(n.targets) && n.targets[0]) {
+            n.targets[0].bounce = bBounce;
+          }
+        }
+        if (bZone !== "__keep__") {
+          n.zone = bZone;
+        }
+        if (bType !== "__keep__") {
+          applyTypeToNote(n, bType, bZone !== "__keep__" ? bZone : null);
+        }
+        count++;
+      }
+
+      refreshAll();
+      setStatus(`체크된 ${count}개 노트에 일괄 속성을 적용했습니다.`);
+    });
+
+    el("btnDeleteChecked").addEventListener("click", () => {
+      if (state.checkedIds.length === 0) return;
+      const delSet = new Set(state.checkedIds);
+      const delCount = delSet.size;
+      state.notes = state.notes.filter((n) => !delSet.has(n.id));
+      state.checkedIds = [];
+      state.selectedIds = state.selectedIds.filter((id) => !delSet.has(id));
+      if (state.primarySelectedId && delSet.has(state.primarySelectedId)) {
+        state.primarySelectedId = state.selectedIds[0] || null;
+      }
+      refreshAll();
+      setStatus(`체크된 ${delCount}개 노트를 삭제했습니다.`);
+    });
+
+    el("btnDeleteSingle").addEventListener("click", () => {
+      const targetId = state.primarySelectedId || state.selectedIds[0];
+      if (!targetId) return;
+      state.notes = state.notes.filter((n) => n.id !== targetId);
+      state.checkedIds = state.checkedIds.filter((id) => id !== targetId);
+      state.selectedIds = state.selectedIds.filter((id) => id !== targetId);
+      if (state.primarySelectedId === targetId) {
+        state.primarySelectedId = state.selectedIds[0] || null;
+      }
+      refreshAll();
+      setStatus("선택된 노트를 삭제했습니다.");
+    });
+
+    el("btnCheckAll").addEventListener("click", () => {
+      state.checkedIds = state.notes.map((n) => n.id);
+      refreshAll();
+      setStatus(`전체 ${state.checkedIds.length}개 노트를 체크했습니다.`);
+    });
+
+    el("btnUncheckAll").addEventListener("click", () => {
+      state.checkedIds = [];
+      refreshAll();
+      setStatus("모든 체크를 해제했습니다.");
+    });
+
+    el("btnClearAll").addEventListener("click", () => {
+      state.notes = [];
+      state.checkedIds = [];
+      state.selectedIds = [];
+      state.primarySelectedId = null;
+      clearLocalStorage();
+      refreshAll();
+      setStatus("모든 노트를 삭제하고 localStorage 저장본도 비웠습니다.");
+    });
+
+    function getPrimaryNote() {
+      return state.notes.find((n) => n.id === state.primarySelectedId) || null;
+    }
+
+    function syncAttrForm() {
+      const chkCount = state.checkedIds.length;
+      const batchPanel = el("batchPanel");
+      if (chkCount >= 1) {
+        batchPanel.style.display = "flex";
+        el("batchCountText").textContent = String(chkCount);
+      } else {
+        batchPanel.style.display = "none";
+      }
+
+      const n = getPrimaryNote();
+      if (!n) {
+        el("noSelectionMsg").style.display = "block";
+        el("attrForm").style.display = "none";
+        return;
+      }
+      el("noSelectionMsg").style.display = "none";
+      el("attrForm").style.display = "flex";
+
+      el("attrType").value = n.type;
+      el("attrZone").value = n.zone || "line";
+      el("attrTimeMs").value = String(n.timeMs);
+      el("attrPos").value = String(n.pos ?? 0.5);
+      el("attrBounce").value = n.bounce || "none";
+      el("attrLyric").value = n.lyric || "";
+
+      el("attrLongGroup").style.display = n.type === "long" ? "grid" : "none";
+      el("attrChainGroup").style.display = n.type === "chain" ? "grid" : "none";
+      el("attrMultiGroup").style.display = n.type === "multi" ? "block" : "none";
+
+      if (n.type === "long") {
+        el("attrEndMs").value = String(n.endMs ?? n.timeMs + 600);
+        el("attrLongDur").value = String((n.endMs ?? n.timeMs + 600) - n.timeMs);
+      } else if (n.type === "chain") {
+        el("attrIntervalMs").value = String(n.intervalMs ?? 150);
+        el("attrCount").value = String(n.count ?? 3);
+      } else if (n.type === "multi") {
+        const hasFront = (n.targets || []).some((t) => t.zone === "front_left" || t.zone === "front_right");
+        const scope = n.scope === "front" || hasFront ? "front" : "line";
+        el("attrMultiScope").value = scope;
+        const lineTargets = (n.targets || []).filter((t) => t.zone === "line");
+        el("attrMultiLinePos").value = (lineTargets.length ? lineTargets : [{ pos: 0.25 }, { pos: 0.75 }])
+          .map((t) => t.pos ?? 0.5)
+          .join(", ");
+      }
+    }
+
+    function applyAttrChangesFromForm() {
+      const n = getPrimaryNote();
+      if (!n) return;
+
+      const newType = el("attrType").value;
+      const newZone = el("attrZone").value;
+      const newTimeMs = Math.max(0, Math.round(Number(el("attrTimeMs").value) || 0));
+      const newPos = Math.max(0, Math.min(1, Number(el("attrPos").value) || 0.5));
+      const newBounce = el("attrBounce").value;
+      const newLyric = el("attrLyric").value;
+
+      n.type = newType;
+      n.timeMs = newTimeMs;
+      n.zone = newZone;
+      n.pos = newPos;
+      n.bounce = newBounce;
+      n.lyric = newLyric;
+
+      if (newType === "long") {
+        const endVal = Math.round(Number(el("attrEndMs").value) || newTimeMs + 600);
+        n.endMs = Math.max(newTimeMs + 10, endVal);
+        delete n.intervalMs;
+        delete n.count;
+        delete n.connectSegments;
+        delete n.scope;
+        delete n.targets;
+        delete n.sparkle;
+      } else if (newType === "chain") {
+        n.intervalMs = Math.max(10, Math.round(Number(el("attrIntervalMs").value) || 150));
+        n.count = Math.max(2, Math.min(64, parseInt(el("attrCount").value, 10) || 3));
+        n.connectSegments = true;
+        delete n.endMs;
+        delete n.scope;
+        delete n.targets;
+        delete n.sparkle;
+      } else if (newType === "multi") {
+        const scope = el("attrMultiScope").value === "front" ? "front" : "line";
+        const targets = buildMultiTargets(scope, el("attrMultiLinePos").value, newPos, newBounce);
+        n.scope = scope;
+        n.zone = scope === "front" ? "front_left" : "line";
+        n.sparkle = true;
+        n.targets = targets;
+        delete n.endMs;
+        delete n.intervalMs;
+        delete n.count;
+        delete n.connectSegments;
+      } else {
+        delete n.endMs;
+        delete n.intervalMs;
+        delete n.count;
+        delete n.connectSegments;
+        delete n.scope;
+        delete n.targets;
+        delete n.sparkle;
+      }
+
+      refreshAll();
+    }
+
+    ["attrType", "attrZone", "attrTimeMs", "attrPos", "attrBounce", "attrLyric", "attrEndMs", "attrIntervalMs", "attrCount", "attrMultiScope", "attrMultiLinePos"]
+      .forEach((id) => {
+        el(id).addEventListener("input", applyAttrChangesFromForm);
+        el(id).addEventListener("change", applyAttrChangesFromForm);
+      });
+
+    el("attrLongDur").addEventListener("input", () => {
+      const n = getPrimaryNote();
+      if (!n || n.type !== "long") return;
+      const dur = Math.max(10, Math.round(Number(el("attrLongDur").value) || 600));
+      n.endMs = n.timeMs + dur;
+      el("attrEndMs").value = String(n.endMs);
+      refreshAll();
+    });
+
+    el("btnAttrMinus10").addEventListener("click", (e) => nudgeSelectedNotesArrivalTime(e.shiftKey ? -100 : -10));
+    el("btnAttrPlus10").addEventListener("click", (e) => nudgeSelectedNotesArrivalTime(e.shiftKey ? 100 : 10));
+
+    el("btnAttrJumpToNote").addEventListener("click", () => {
+      const n = getPrimaryNote();
+      if (!n) return;
+      jumpToNoteTime(n);
+      refreshAll();
+      scrollListToNote(n.id);
+      setStatus(`${n.timeMs}ms 위치로 이동했습니다.`);
+    });
+
+    // --- 캔버스 렌더링 ---
+    const canvas = el("stage");
+    const ctx = canvas.getContext("2d");
+
+    function getGeometry() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const padX = 36;
+      const lineY = h * 0.84;
+      const bandHalf = 18;
+      const frontY = h * 0.44;
+      const frontLeft = { x: w * 0.25, y: frontY, r: 26 };
+      const frontRight = { x: w * 0.75, y: frontY, r: 26 };
+      const spawnY = 48;
+      return { w, h, padX, lineY, bandHalf, frontLeft, frontRight, spawnY };
+    }
+
+    function targetCoord(zone, pos, bounce, progress, geom) {
+      let destX;
+      let destY;
+
+      if (zone === "front_left") {
+        destX = geom.frontLeft.x;
+        destY = geom.frontLeft.y;
+      } else if (zone === "front_right") {
+        destX = geom.frontRight.x;
+        destY = geom.frontRight.y;
+      } else {
+        destX = geom.padX + (geom.w - geom.padX * 2) * (pos ?? 0.5);
+        destY = geom.lineY;
+      }
+
+      const startX = destX;
+      const startY = geom.spawnY;
+
+      if (!bounce || bounce === "none") {
+        return {
+          x: startX + (destX - startX) * progress,
+          y: startY + (destY - startY) * progress
+        };
+      }
+
+      const wallX = bounce === "left" ? geom.padX : geom.w - geom.padX;
+      const wallY = geom.spawnY + (destY - geom.spawnY) * 0.5;
+      if (progress <= 0.5) {
+        const t = progress / 0.5;
+        return { x: startX + (wallX - startX) * t, y: startY + (wallY - startY) * t };
+      } else {
+        const t = (progress - 0.5) / 0.5;
+        return { x: wallX + (destX - wallX) * t, y: wallY + (destY - wallY) * t };
+      }
+    }
+
+    function drawDotLabel(x, y, radius, seqNum, lyric, isSelected) {
+      const lyricTrim = (lyric || "").trim();
+      const label = lyricTrim ? `#${seqNum} · ${lyricTrim}` : `#${seqNum}`;
+      ctx.save();
+      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+
+      const textX = x + radius + 6;
+      const textY = y;
+      const metrics = ctx.measureText(label);
+      const padX = 4;
+      const boxW = metrics.width + padX * 2;
+      const boxH = 16;
+
+      ctx.fillStyle = isSelected ? "rgba(253, 224, 71, 0.2)" : "rgba(11, 15, 23, 0.78)";
+      ctx.strokeStyle = isSelected ? "rgba(253, 224, 71, 0.8)" : "rgba(148, 163, 184, 0.28)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(textX - padX, textY - boxH / 2, boxW, boxH, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isSelected ? "#fde047" : "#e2e8f0";
+      ctx.fillText(label, textX, textY);
+      ctx.restore();
+    }
+
+    function drawDot(x, y, opts) {
+      const {
+        radius = 12,
+        isSelected = false,
+        isJustHit = false,
+        isSparkle = false,
+        baseColor = "#38bdf8",
+        timeSec = 0,
+        seqNum = null,
+        lyric = "",
+        showLabel = false
+      } = opts;
+
+      ctx.save();
+      if (isJustHit) {
+        ctx.shadowColor = "#fde047";
+        ctx.shadowBlur = 22;
+      } else if (isSparkle) {
+        const pulse = 0.65 + 0.35 * Math.sin(timeSec * 24);
+        ctx.shadowColor = "#f472b6";
+        ctx.shadowBlur = 16 * pulse;
+      } else if (isSelected) {
+        ctx.shadowColor = "#fde047";
+        ctx.shadowBlur = 14;
+      }
+
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = isJustHit ? "#fde047" : baseColor;
+      ctx.fill();
+
+      ctx.lineWidth = isJustHit ? 3 : isSelected ? 2.5 : 1.5;
+      ctx.strokeStyle = isJustHit ? "#ffffff" : isSelected ? "#fde047" : isSparkle ? "#fbcfe8" : "#e2e8f0";
+      ctx.stroke();
+
+      if (isSparkle) {
+        ctx.beginPath();
+        ctx.arc(x, y, radius + 5, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(244, 114, 182, 0.8)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      if (showLabel && seqNum !== null) {
+        drawDotLabel(x, y, radius, seqNum, lyric, isSelected);
+      }
+    }
+
+    function renderStage() {
+      const geom = getGeometry();
+      const approachMs = Math.max(200, Number(el("metaApproachMs").value) || 2200);
+      const nowMs = state.currentMs;
+      const nowSec = nowMs / 1000;
+      const selectedSet = new Set(state.selectedIds);
+      const checkedSet = new Set(state.checkedIds);
+      const seqMap = getNoteNumberMap();
+
+      ctx.clearRect(0, 0, geom.w, geom.h);
+
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(geom.padX, geom.spawnY);
+      ctx.lineTo(geom.padX, geom.lineY);
+      ctx.moveTo(geom.w - geom.padX, geom.spawnY);
+      ctx.lineTo(geom.w - geom.padX, geom.lineY);
+      ctx.stroke();
+
+      [geom.frontLeft, geom.frontRight].forEach((fz, idx) => {
+        ctx.beginPath();
+        ctx.arc(fz.x, fz.y, fz.r, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(56, 189, 248, 0.08)";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(125, 211, 252, 0.55)";
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(226, 232, 240, 0.65)";
+        ctx.font = "11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(idx === 0 ? "FRONT L" : "FRONT R", fz.x, fz.y + 4);
+      });
+
+      ctx.fillStyle = "rgba(56, 189, 248, 0.09)";
+      ctx.fillRect(geom.padX, geom.lineY - geom.bandHalf, geom.w - geom.padX * 2, geom.bandHalf * 2);
+
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.65)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(geom.padX, geom.lineY - geom.bandHalf);
+      ctx.lineTo(geom.w - geom.padX, geom.lineY - geom.bandHalf);
+      ctx.moveTo(geom.padX, geom.lineY + geom.bandHalf);
+      ctx.lineTo(geom.w - geom.padX, geom.lineY + geom.bandHalf);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(geom.padX, geom.lineY);
+      ctx.lineTo(geom.w - geom.padX, geom.lineY);
+      ctx.stroke();
+
+      state.notes.forEach((n) => {
+        const seqNum = seqMap.get(n.id) ?? null;
+        const isSelected = selectedSet.has(n.id) || checkedSet.has(n.id);
+        const isJustHit = Math.abs(nowMs - n.timeMs) <= 25 && (state.isPlaying || selectedSet.has(n.id));
+
+        if (n.type === "chain") {
+          const pts = [];
+          for (let k = 0; k < n.count; k++) {
+            const hitMs = n.timeMs + k * n.intervalMs;
+            const prog = 1 - (hitMs - nowMs) / approachMs;
+            if (prog >= -0.25 && prog <= 1.15) {
+              const c = targetCoord(n.zone, n.pos, n.bounce, prog, geom);
+              pts.push({ ...c, hitMs });
+            }
+          }
+          if (pts.length >= 2) {
+            ctx.save();
+            ctx.strokeStyle = "#fb923c";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(pts[0].x, pts[0].y);
+            for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+            ctx.stroke();
+            ctx.restore();
+          }
+          pts.forEach((p, idx) => {
+            const hitNow = Math.abs(nowMs - p.hitMs) <= 25 && (state.isPlaying || selectedSet.has(n.id));
+            drawDot(p.x, p.y, {
+              radius: 10,
+              isSelected,
+              isJustHit: hitNow,
+              baseColor: "#fb923c",
+              timeSec: nowSec,
+              seqNum,
+              lyric: n.lyric,
+              showLabel: idx === 0
+            });
+          });
+          return;
+        }
+
+        if (n.type === "long") {
+          const progStart = 1 - (n.timeMs - nowMs) / approachMs;
+          const progEnd = 1 - ((n.endMs ?? n.timeMs + 600) - nowMs) / approachMs;
+          if (progEnd >= -0.25 && progStart <= 1.15) {
+            const cStart = targetCoord(n.zone, n.pos, n.bounce, Math.max(0, progStart), geom);
+            const cEnd = targetCoord(n.zone, n.pos, n.bounce, Math.max(0, progEnd), geom);
+            ctx.save();
+            ctx.strokeStyle = "rgba(52, 211, 153, 0.75)";
+            ctx.lineWidth = 10;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(cStart.x, cStart.y);
+            ctx.lineTo(cEnd.x, cEnd.y);
+            ctx.stroke();
+            ctx.restore();
+
+            drawDot(cStart.x, cStart.y, {
+              radius: 12,
+              isSelected,
+              isJustHit,
+              baseColor: "#34d399",
+              timeSec: nowSec,
+              seqNum,
+              lyric: n.lyric,
+              showLabel: true
+            });
+          }
+          return;
+        }
+
+        if (n.type === "multi") {
+          const prog = 1 - (n.timeMs - nowMs) / approachMs;
+          if (prog >= -0.25 && prog <= 1.15) {
+            const targetList = Array.isArray(n.targets) && n.targets.length > 0
+              ? n.targets
+              : [{ zone: "line", pos: 0.25, bounce: "none" }, { zone: "line", pos: 0.75, bounce: "none" }];
+            const coords = targetList.map((t) => targetCoord(t.zone || "line", t.pos, t.bounce, prog, geom));
+            if (coords.length >= 2) {
+              ctx.save();
+              ctx.strokeStyle = "rgba(244, 114, 182, 0.65)";
+              ctx.lineWidth = 2;
+              ctx.setLineDash([4, 4]);
+              ctx.beginPath();
+              ctx.moveTo(coords[0].x, coords[0].y);
+              for (let i = 1; i < coords.length; i++) ctx.lineTo(coords[i].x, coords[i].y);
+              ctx.stroke();
+              ctx.restore();
+            }
+            coords.forEach((c, idx) => {
+              drawDot(c.x, c.y, {
+                radius: 12,
+                isSelected,
+                isJustHit,
+                isSparkle: true,
+                baseColor: "#f472b6",
+                timeSec: nowSec,
+                seqNum,
+                lyric: n.lyric,
+                showLabel: idx === 0
+              });
+            });
+          }
+          return;
+        }
+
+        const prog = 1 - (n.timeMs - nowMs) / approachMs;
+        if (prog >= -0.25 && prog <= 1.15) {
+          const c = targetCoord(n.zone, n.pos, n.bounce, prog, geom);
+          drawDot(c.x, c.y, {
+            radius: 12,
+            isSelected,
+            isJustHit,
+            baseColor: "#38bdf8",
+            timeSec: nowSec,
+            seqNum,
+            lyric: n.lyric,
+            showLabel: true
+          });
+        }
+      });
+
+      el("clockMs").textContent = `${nowMs} ms`;
+      el("clockSec").textContent = `${(nowMs / 1000).toFixed(3)} s`;
+    }
+
+    canvas.addEventListener(
+      "wheel",
+      (e) => {
+        e.preventDefault();
+        const stepMs = e.shiftKey ? 500 : 50;
+        const dir = e.deltaY > 0 ? 1 : -1;
+        movePlaybackTime(dir * stepMs);
+      },
+      { passive: false }
+    );
+
+    canvas.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches.length === 1) {
+          state.touchScrollActive = true;
+          state.lastTouchY = e.touches[0].clientY;
+        }
+      },
+      { passive: true }
+    );
+
+    canvas.addEventListener(
+      "touchmove",
+      (e) => {
+        if (!state.touchScrollActive || e.touches.length !== 1) return;
+        const curY = e.touches[0].clientY;
+        const dy = state.lastTouchY - curY;
+        state.lastTouchY = curY;
+        if (Math.abs(dy) >= 2) {
+          movePlaybackTime(Math.round(dy * 4));
+        }
+      },
+      { passive: true }
+    );
+
+    canvas.addEventListener("touchend", () => {
+      state.touchScrollActive = false;
+    });
+
+    // 화면상 single / chain / multi / long 노트 클릭 시 선택 (Shift + 클릭 다중 선택 가능)
+    canvas.addEventListener("pointerdown", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const px = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const py = (e.clientY - rect.top) * (canvas.height / rect.height);
+      const geom = getGeometry();
+      const approachMs = Math.max(200, Number(el("metaApproachMs").value) || 2200);
+      const seqMap = getNoteNumberMap();
+
+      for (const n of state.notes) {
+        const candidateCoords = [];
+
+        if (n.type === "chain") {
+          for (let k = 0; k < (n.count || 1); k++) {
+            const hitMs = n.timeMs + k * (n.intervalMs || 0);
+            const prog = 1 - (hitMs - state.currentMs) / approachMs;
+            if (prog >= -0.25 && prog <= 1.15) {
+              candidateCoords.push(targetCoord(n.zone, n.pos, n.bounce, prog, geom));
+            }
+          }
+        } else if (n.type === "multi") {
+          const prog = 1 - (n.timeMs - state.currentMs) / approachMs;
+          if (prog >= -0.25 && prog <= 1.15) {
+            const tList = Array.isArray(n.targets) && n.targets.length > 0
+              ? n.targets
+              : [{ zone: "line", pos: 0.25, bounce: "none" }, { zone: "line", pos: 0.75, bounce: "none" }];
+            for (const t of tList) {
+              candidateCoords.push(targetCoord(t.zone || "line", t.pos, t.bounce, prog, geom));
+            }
+          }
+        } else {
+          const prog = 1 - (n.timeMs - state.currentMs) / approachMs;
+          if (prog >= -0.25 && prog <= 1.15) {
+            candidateCoords.push(targetCoord(n.zone, n.pos, n.bounce, prog, geom));
+          }
+        }
+
+        const hit = candidateCoords.some((c) => Math.hypot(px - c.x, py - c.y) <= 22);
+        if (hit) {
+          const nextSel = new Set(e.shiftKey ? state.selectedIds : []);
+          if (e.shiftKey && nextSel.has(n.id)) {
+            nextSel.delete(n.id);
+          } else {
+            nextSel.add(n.id);
+          }
+          state.selectedIds = [...nextSel];
+          state.primarySelectedId = state.selectedIds.includes(n.id)
+            ? n.id
+            : (state.selectedIds[state.selectedIds.length - 1] || null);
+          refreshAll();
+          if (state.primarySelectedId) {
+            scrollListToNote(state.primarySelectedId);
+          }
+          const num = seqMap.get(n.id) || "";
+          setStatus(`${n.type} #${num} 선택 (총 ${state.selectedIds.length}개 선택됨) · 타이핑으로 가사 입력 가능`);
+          return;
+        }
+      }
+    });
+
+    function refreshNoteList() {
+      syncSelectionValidity();
+      const sorted = getSortedNotes();
+      el("noteCountLabel").textContent = String(sorted.length);
+      el("checkedCountLabel").textContent = String(state.checkedIds.length);
+      const checkedSet = new Set(state.checkedIds);
+      const selectedSet = new Set(state.selectedIds);
+      const wrap = el("noteList");
+      wrap.innerHTML = "";
+
+      sorted.forEach((n, idx) => {
+        const seqNum = idx + 1;
+        const div = document.createElement("div");
+        div.className = "note-item" + (selectedSet.has(n.id) ? " active" : "");
+        div.setAttribute("data-note-id", n.id);
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = checkedSet.has(n.id);
+        checkbox.title = "일괄 변경 대상 체크";
+        checkbox.addEventListener("change", (e) => {
+          const next = new Set(state.checkedIds);
+          if (e.target.checked) {
+            next.add(n.id);
+          } else {
+            next.delete(n.id);
+          }
+          state.checkedIds = [...next];
+          refreshAll();
+        });
+
+        const desc =
+          n.type === "multi"
+            ? n.scope === "front"
+              ? "multi(front L/R)"
+              : `multi(${(n.targets || []).map((t) => t.pos).join(",")})`
+            : n.zone === "line"
+            ? `line@${(n.pos ?? 0.5).toFixed(2)}`
+            : n.zone;
+
+        const metaBtn = document.createElement("button");
+        metaBtn.type = "button";
+        metaBtn.className = "note-meta-btn";
+        metaBtn.innerHTML = `
+          <span>#${seqNum}</span>
+          <span class="tag tag-${n.type}">${n.type}</span>
+          <b>${n.timeMs}ms</b>
+          <span style="color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">· ${desc}${n.bounce && n.bounce !== "none" ? ` [${n.bounce}]` : ""}</span>
+        `;
+        metaBtn.addEventListener("click", () => {
+          jumpToNoteTime(n);
+          refreshAll();
+          scrollListToNote(n.id);
+          setStatus(`노트 #${seqNum} (${n.timeMs}ms) 위치로 이동했습니다.`);
+        });
+
+        const lyricInput = document.createElement("input");
+        lyricInput.type = "text";
+        lyricInput.className = "note-lyric-input";
+        lyricInput.placeholder = "가사 메모...";
+        lyricInput.value = n.lyric || "";
+        lyricInput.addEventListener("input", (e) => {
+          n.lyric = e.target.value;
+          if (n.id === state.primarySelectedId && el("attrLyric")) {
+            el("attrLyric").value = n.lyric;
+          }
+          saveToLocalStorage();
+          refreshJsPreview();
+          renderStage();
+        });
+
+        div.appendChild(checkbox);
+        div.appendChild(metaBtn);
+        div.appendChild(lyricInput);
+        wrap.appendChild(div);
+      });
+    }
+
+    function refreshJsPreview() {
+      const payload = {
+        meta: {
+          title: el("metaTitle").value.trim() || "Song A",
+          audio: el("metaAudioPath").value.trim() || "./audio/a.mp3",
+          approachMs: Math.max(200, Math.round(Number(el("metaApproachMs").value) || 2200))
+        },
+        notes: getSortedNotes()
+      };
+      el("jsPreview").value = `window.SONG_CHART_A = ${JSON.stringify(payload, null, 2)};\n`;
+    }
+
+    function refreshAll() {
+      syncSeekBar();
+      refreshNoteList();
+      syncAttrForm();
+      refreshJsPreview();
+      saveToLocalStorage();
+      renderStage();
+    }
+
+    el("btnRefreshJs").addEventListener("click", refreshJsPreview);
+
+    el("btnCopyJs").addEventListener("click", async () => {
+      refreshJsPreview();
+      try {
+        await navigator.clipboard.writeText(el("jsPreview").value);
+        setStatus("a.js 코드를 클립보드에 복사했습니다.");
+      } catch {
+        setStatus("클립보드 복사에 실패했습니다.");
+      }
+    });
+
+    el("btnDownloadJs").addEventListener("click", () => {
+      refreshJsPreview();
+      const blob = new Blob([el("jsPreview").value], { type: "application/javascript;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "a.js";
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatus("a.js 파일을 다운로드했습니다.");
+    });
+
+    function triggerCrossedNoteBeeps(fromMs, toMs) {
+      if (toMs <= fromMs) return;
+      for (const n of state.notes) {
+        if (n.type === "chain") {
+          const count = Math.max(1, n.count || 1);
+          const interval = Math.max(1, n.intervalMs || 0);
+          for (let k = 0; k < count; k++) {
+            const hitMs = n.timeMs + k * interval;
+            if (hitMs > fromMs && hitMs <= toMs) {
+              playJustBeep(k === 0 ? 1180 : 920);
+            }
+          }
+        } else {
+          if (n.timeMs > fromMs && n.timeMs <= toMs) {
+            playJustBeep(n.type === "multi" ? 1320 : 1046);
+          }
+        }
+      }
+    }
+
+    function tick(now) {
+      if (state.isPlaying) {
+        state.prevMs = state.currentMs;
+        if (audioEl.src && !audioEl.paused && !audioEl.ended) {
+          state.currentMs = Math.round(audioEl.currentTime * 1000);
+        } else if (state.lastPerfNow !== null) {
+          state.currentMs += Math.round(now - state.lastPerfNow);
+        }
+        state.lastPerfNow = now;
+
+        triggerCrossedNoteBeeps(state.prevMs, state.currentMs);
+
+        el("clockMs").textContent = `${state.currentMs} ms`;
+        el("clockSec").textContent = `${(state.currentMs / 1000).toFixed(3)} s`;
+        if (!state.isScrubbing) {
+          syncSeekBar();
+        }
+      }
+      renderStage();
+      requestAnimationFrame(tick);
+    }
+
+    const restored = loadFromLocalStorage();
+    refreshAll();
+    if (state.primarySelectedId) {
+      scrollListToNote(state.primarySelectedId);
+    }
+    if (restored && state.notes.length > 0) {
+      setStatus(`localStorage에서 저장된 노트 ${state.notes.length}개를 복원했습니다.`);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

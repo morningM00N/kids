@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>REFLEC PLAY (1P / 2P)</title>
+  <link rel="stylesheet" href="./game.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge">REFLEC</span>
+        <select id="songSelect" class="select-btn" title="곡 선택"></select>
+      </div>
+
+      <div class="controls">
+        <select id="modeSelect" class="select-btn" title="플레이 모드">
+          <option value="1p">1P vs CPU</option>
+          <option value="2p">2P 동시 대전</option>
+        </select>
+
+        <label class="file-btn">
+          a.js 불러오기
+          <input type="file" id="chartFileInput" accept=".js,.json" hidden />
+        </label>
+        <label class="file-btn">
+          MP3 불러오기
+          <input type="file" id="audioFileInput" accept="audio/*" hidden />
+        </label>
+
+        <div class="offset-box" title="싱크 오프셋 (ms)">
+          <span>싱크</span>
+          <button id="btnOffsetMinus" class="btn sm">-</button>
+          <span id="offsetVal">0ms</span>
+          <button id="btnOffsetPlus" class="btn sm">+</button>
+        </div>
+
+        <button id="btnStart" class="btn primary">시작</button>
+        <button id="btnRestart" class="btn">재시작</button>
+      </div>
+    </header>
+
+    <main class="stage-container">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- 시작 오버레이 -->
+      <div id="startOverlay" class="overlay">
+        <div class="overlay-card">
+          <h2 id="overlayTitle">곡을 선택하세요</h2>
+          <p class="overlay-sub" id="overlayDesc">
+            하단(블루)은 1P, 상단(핑크)은 2P(또는 CPU) 영역입니다.
+          </p>
+          <div class="judge-info">
+            <span class="j-just">JUST ±45ms</span>
+            <span class="j-great">GREAT ±90ms</span>
+            <span class="j-good">GOOD ±140ms</span>
+          </div>
+          <button id="btnOverlayPlay" class="btn primary big">PLAY</button>
+        </div>
+      </div>
+
+      <!-- 결과 화면 오버레이 -->
+      <div id="resultOverlay" class="overlay hidden">
+        <div class="overlay-card result-card">
+          <div id="resultBanner" class="result-banner">WIN!</div>
+
+          <div class="versus-scores">
+            <div class="vs-col p1-col">
+              <div class="vs-label">P1 (BLUE)</div>
+              <div class="vs-score" id="resScoreP1">0</div>
+              <div class="vs-rate" id="resRateP1">0.0%</div>
+              <div class="vs-detail">
+                <div>JUST <b id="resJustP1">0</b></div>
+                <div>GREAT <b id="resGreatP1">0</b></div>
+                <div>GOOD <b id="resGoodP1">0</b></div>
+                <div>MISS <b id="resMissP1">0</b></div>
+                <div>MAX <b id="resComboP1">0</b></div>
+              </div>
+            </div>
+
+            <div class="vs-col p2-col">
+              <div class="vs-label" id="resLabelP2">CPU (PINK)</div>
+              <div class="vs-score" id="resScoreP2">0</div>
+              <div class="vs-rate" id="resRateP2">0.0%</div>
+              <div class="vs-detail">
+                <div>JUST <b id="resJustP2">0</b></div>
+                <div>GREAT <b id="resGreatP2">0</b></div>
+                <div>GOOD <b id="resGoodP2">0</b></div>
+                <div>MISS <b id="resMissP2">0</b></div>
+                <div>MAX <b id="resComboP2">0</b></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row center">
+            <button id="btnResultReplay" class="btn primary big">다시 플레이</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 악보 파일들: 새 곡이 생기면 여기에 <script> 한 줄만 추가 -->
+  <script src="./tmp1.js"></script>
+  <!-- <script src="./tmp2.js"></script> -->
+
+  <!-- 게임 엔진 -->
+  <script src="./game.js"></script>
+</body>
+</html>
