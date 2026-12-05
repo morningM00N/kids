@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>REFLEC 채보 에디터</title>
+    <link rel="stylesheet" href="./style.css" />
+</head>
+
+<body>
+    <header>
+        <h1>REFLEC 채보 에디터</h1>
+        <div class="top-actions">
+            <button class="primary" id="btnDownloadJs">a.js 다운로드</button>
+            <button id="btnCopyJs">JS 코드 복사</button>
+        </div>
+    </header>
+
+    <div class="layout">
+        <!-- 좌측: MP3 & 구간 균등 생성 -->
+        <div class="card">
+            <div class="card-title">1. 곡 & MP3</div>
+
+            <label>
+                MP3 파일 선택
+                <input type="file" id="audioFile" accept="audio/*" />
+            </label>
+
+            <div class="grid-2">
+                <label>
+                    곡 제목
+                    <input type="text" id="metaTitle" value="Song A" />
+                </label>
+                <label>
+                    a.js 오디오 경로
+                    <input type="text" id="metaAudioPath" value="./audio/a.mp3" />
+                </label>
+            </div>
+
+            <label>
+                Approach 시간 (ms · 2200 = 절반 속도)
+                <input type="number" id="metaApproachMs" value="2200" min="200" max="6000" step="10" />
+            </label>
+
+            <div class="card-title" style="margin-top: 4px;">2. 구간 균등 노트 생성 (4/4박자 기준)</div>
+
+            <div class="grid-3">
+                <label>
+                    시작 시간 (ms)
+                    <input type="number" id="spanStartMs" value="2180" min="0" step="10" />
+                </label>
+                <label>
+                    끝 시간 (ms)
+                    <input type="number" id="spanEndMs" value="16687" min="0" step="10" />
+                </label>
+                <label>
+                    노트 개수 (N)
+                    <input type="number" id="spanCount" value="15" min="1" max="512" step="1" />
+                </label>
+            </div>
+
+            <div class="grid-2">
+                <label>
+                    기본 타입
+                    <select id="defaultType">
+                        <option value="single">싱글 (single)</option>
+                        <option value="multi">멀티 (multi - 반짝임)</option>
+                        <option value="long">롱 프레스 (long)</option>
+                        <option value="chain">등간격 연결 (chain - 선분)</option>
+                    </select>
+                </label>
+                <label>
+                    기본 목적지
+                    <select id="defaultZone">
+                        <option value="line">하단 라인 (line)</option>
+                        <option value="front_left">앞쪽 좌측 (front_left)</option>
+                        <option value="front_right">앞쪽 우측 (front_right)</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="grid-2">
+                <label>
+                    라인 pos (0.00 ~ 1.00)
+                    <input type="number" id="defaultPos" value="0.50" min="0" max="1" step="0.01" />
+                </label>
+                <label>
+                    벽 반사 (bounce)
+                    <select id="defaultBounce">
+                        <option value="none">없음 (none)</option>
+                        <option value="left">좌측 반사 (left)</option>
+                        <option value="right">우측 반사 (right)</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="grid-2">
+                <label>
+                    기본 멀티 영역
+                    <select id="defaultMultiScope">
+                        <option value="line">라인 멀티 (line)</option>
+                        <option value="front">앞쪽 2개 멀티 (front)</option>
+                    </select>
+                </label>
+                <label>
+                    멀티 라인 pos 목록
+                    <input type="text" id="defaultMultiTargets" value="0.25, 0.75" />
+                </label>
+            </div>
+
+            <button class="warn" id="btnGenerateEven">+ 구간에 N개 균등 노트 찍기</button>
+            <div class="status-bar" id="statusBar">Space: single 노트 생성 · ↑/↓: 재생시간 이동 · 클릭(Shift+클릭): 선택</div>
+        </div>
+
+        <!-- 중앙: 스테이지 미리보기 & 재생 제어 -->
+        <div class="card stage-wrap">
+            <div class="card-title" style="width: 100%;">
+                <span>스테이지 미리보기</span>
+                <span id="playStateBadge" style="color: var(--accent);">PAUSED</span>
+            </div>
+
+            <canvas id="stage" width="480" height="640"></canvas>
+
+            <div class="transport-box">
+                <div class="time-readout">
+                    <div class="row" style="gap: 6px;">
+                        <span class="ms-big" id="clockMs">0 ms</span>
+                        <button class="sm" id="btnSetSpanStart">시작 시간으로</button>
+                        <button class="sm" id="btnSetSpanEnd">끝 시간으로</button>
+                    </div>
+                    <span id="clockSec" style="color: var(--muted);">0.000 s</span>
+                </div>
+
+                <div class="row" style="gap: 8px; align-items: center;">
+                    <input type="range" id="seekBar" min="0" max="95321" value="0" step="10"
+                        style="flex: 1; accent-color: var(--accent); cursor: pointer;" />
+                    <span id="seekMaxMs" class="hint" style="font-family: monospace;">/ 95321 ms</span>
+                </div>
+
+                <div class="grid-3">
+                    <button class="primary" id="btnTogglePlay">재생 / 일시정지</button>
+                    <button id="btnNudgeNoteLeft">◀ 선택 -10ms (←)</button>
+                    <button id="btnNudgeNoteRight">선택 +10ms (→) ▶</button>
+                </div>
+
+                <!-- 여기 추가 -->
+                <div class="row" style="justify-content: space-between;">
+                    <span class="hint">재생 배속</span>
+                    <div class="row" style="gap: 4px;">
+                        <button class="sm speed-btn" data-rate="0.5">0.5x</button>
+                        <button class="sm speed-btn" data-rate="0.75">0.75x</button>
+                        <button class="sm speed-btn primary" data-rate="1">1.0x</button>
+                    </div>
+                </div>
+
+                <div class="hint">
+                    · <b>Space</b>: 현재 시간에 <code>single</code> 노트 1개 생성 · <b>↑ / ↓</b>: 재생 시간 이동 (<code>Shift</code> 시
+                    10배)<br />
+                    · 화면의 노트(<code>single</code>/<code>chain</code>/<code>multi</code>/<code>long</code>) 클릭 시 선택
+                    (<code>Shift + 클릭</code> 다중 선택)<br />
+                    · 선택 후 <b>← / →</b>: 도착 시간 <b>±10ms</b> (<code>Shift</code> 시 10배) · 타이핑 시 가사 메모 입력
+                </div>
+            </div>
+        </div>
+
+        <!-- 우측: 체크박스 일괄 변경 + 노트 리스트 + 단일 속성 편집 + a.js -->
+        <div class="card">
+            <div class="card-title">
+                <span>노트 순서 리스트 (<span id="checkedCountLabel">0</span> 체크 / <span id="noteCountLabel">0</span>개)</span>
+                <div class="row" style="gap: 4px;">
+                    <button class="sm" id="btnCheckAll">전체 체크</button>
+                    <button class="sm" id="btnUncheckAll">체크 해제</button>
+                    <button class="danger sm" id="btnClearAll">전체 삭제</button>
+                </div>
+            </div>
+
+            <div class="note-list" id="noteList"></div>
+
+            <!-- 체크된 노트 일괄 변경 패널 -->
+            <div class="batch-panel" id="batchPanel" style="display: none;">
+                <div style="font-weight: 700; color: #7dd3fc;">
+                    체크된 노트 일괄 변경 (<span id="batchCountText">0</span>개 체크됨)
+                </div>
+
+                <div class="grid-3">
+                    <label>
+                        일괄 타입
+                        <select id="batchType">
+                            <option value="__keep__">(변경 안 함)</option>
+                            <option value="single">single</option>
+                            <option value="multi">multi</option>
+                            <option value="long">long</option>
+                            <option value="chain">chain</option>
+                        </select>
+                    </label>
+                    <label>
+                        일괄 목적지
+                        <select id="batchZone">
+                            <option value="__keep__">(변경 안 함)</option>
+                            <option value="line">line</option>
+                            <option value="front_left">front_left</option>
+                            <option value="front_right">front_right</option>
+                        </select>
+                    </label>
+                    <label>
+                        일괄 벽 반사
+                        <select id="batchBounce">
+                            <option value="__keep__">(변경 안 함)</option>
+                            <option value="none">none</option>
+                            <option value="left">left</option>
+                            <option value="right">right</option>
+                        </select>
+                    </label>
+                </div>
+
+                <div class="grid-2">
+                    <label>
+                        라인 pos (0~1 · 비우면 유지)
+                        <input type="number" id="batchPos" step="0.01" min="0" max="1" placeholder="유지" />
+                    </label>
+                    <label>
+                        시간 일괄 이동 (±ms · 0이면 유지)
+                        <input type="number" id="batchTimeShift" step="10" value="0" />
+                    </label>
+                </div>
+
+                <div class="grid-3">
+                    <label>
+                        [롱] 유지 길이 (ms)
+                        <input type="number" id="batchLongDur" step="10" min="10" placeholder="유지" />
+                    </label>
+                    <label>
+                        [체인] 간격 (ms)
+                        <input type="number" id="batchChainInterval" step="10" min="10" placeholder="유지" />
+                    </label>
+                    <label>
+                        [체인] 개수 (count)
+                        <input type="number" id="batchChainCount" step="1" min="2" max="64" placeholder="유지" />
+                    </label>
+                </div>
+
+                <div class="grid-2">
+                    <label>
+                        [멀티] 영역 (scope)
+                        <select id="batchMultiScope">
+                            <option value="__keep__">(변경 안 함)</option>
+                            <option value="line">line (라인 다중)</option>
+                            <option value="front">front (앞쪽 2개)</option>
+                        </select>
+                    </label>
+                    <label>
+                        [멀티] 라인 pos 목록 (쉼표)
+                        <input type="text" id="batchMultiLinePos" placeholder="예: 0.25, 0.75 (비우면 유지)" />
+                    </label>
+                </div>
+
+                <div class="row">
+                    <button class="primary sm" id="btnApplyBatch">체크된 노트 전체에 적용</button>
+                    <button class="warn sm" id="btnBatchRandomBounce">벽 반사 랜덤</button>
+                    <button class="warn sm" id="btnBatchRandomPos">라인 위치 랜덤</button>
+                    <button class="danger sm" id="btnDeleteChecked">체크된 노트 일괄 삭제</button>
+                </div>
+            </div>
+
+            <div class="card-title" style="margin-top: 4px;">
+                <span>선택 노트 Attribute 편집</span>
+                <button class="danger sm" id="btnDeleteSingle">선택 삭제</button>
+            </div>
+
+            <div class="attr-panel" id="attrPanel">
+                <div class="hint" id="noSelectionMsg">화면이나 리스트에서 노트를 선택하면 속성을 바꿀 수 있습니다.</div>
+
+                <div id="attrForm" style="display: none; flex-direction: column; gap: 8px;">
+                    <div class="grid-2">
+                        <label>
+                            타입 (type)
+                            <select id="attrType">
+                                <option value="single">single</option>
+                                <option value="multi">multi (반짝임)</option>
+                                <option value="long">long (롱 프레스)</option>
+                                <option value="chain">chain (등간격 선분)</option>
+                            </select>
+                        </label>
+                        <label>
+                            목적지 (zone)
+                            <select id="attrZone">
+                                <option value="line">line</option>
+                                <option value="front_left">front_left</option>
+                                <option value="front_right">front_right</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    <div class="grid-3">
+                        <label>
+                            도착 시각 (timeMs)
+                            <input type="number" id="attrTimeMs" step="10" min="0" />
+                        </label>
+                        <label>
+                            라인 위치 (pos 0~1)
+                            <input type="number" id="attrPos" step="0.01" min="0" max="1" />
+                        </label>
+                        <label>
+                            벽 반사 (bounce)
+                            <select id="attrBounce">
+                                <option value="none">none</option>
+                                <option value="left">left</option>
+                                <option value="right">right</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    <label>
+                        가사 메모 (lyric · 선택 후 직접 타이핑 가능)
+                        <input type="text" id="attrLyric" placeholder="이 노트 타이밍의 가사" />
+                    </label>
+
+                    <div id="attrLongGroup" class="grid-2" style="display: none;">
+                        <label>
+                            롱 종료 시각 (endMs)
+                            <input type="number" id="attrEndMs" step="10" min="0" />
+                        </label>
+                        <label>
+                            롱 유지 길이 (ms)
+                            <input type="number" id="attrLongDur" step="10" min="10" />
+                        </label>
+                    </div>
+
+                    <div id="attrChainGroup" class="grid-2" style="display: none;">
+                        <label>
+                            등간격 간격 (intervalMs)
+                            <input type="number" id="attrIntervalMs" step="10" min="10" />
+                        </label>
+                        <label>
+                            도트 개수 (count)
+                            <input type="number" id="attrCount" step="1" min="2" max="64" />
+                        </label>
+                    </div>
+
+                    <div id="attrMultiGroup" style="display: none;">
+                        <div class="grid-2">
+                            <label>
+                                멀티 목적지 영역 (scope)
+                                <select id="attrMultiScope">
+                                    <option value="line">line (라인 다중 pos)</option>
+                                    <option value="front">front (front_left + front_right)</option>
+                                </select>
+                            </label>
+                            <label>
+                                멀티 라인 pos 목록 (쉼표 구분)
+                                <input type="text" id="attrMultiLinePos" value="0.25, 0.75" />
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <button id="btnAttrMinus10">-10ms</button>
+                        <button id="btnAttrPlus10">+10ms</button>
+                        <button id="btnAttrJumpToNote">이 노트로 이동</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-title" style="margin-top: 4px;">
+                <span>a.js 미리보기</span>
+                <button id="btnRefreshJs">갱신</button>
+            </div>
+            <textarea id="jsPreview" readonly style="min-height: 130px;"></textarea>
+        </div>
+    </div>
+
+    <script src="./app.js"></script>
+</body>
+
+</html>

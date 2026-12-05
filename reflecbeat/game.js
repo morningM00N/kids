@@ -1,11 +1,13 @@
 // ==========================================
-// 1. 판정 기준 & 게임 상태 (악보 데이터 없음)
+// 1. 판정 기준 (관대한 판정창) & 게임 상태
 // ==========================================
 const JUDGE = {
-  JUST: 45,
-  GREAT: 90,
-  GOOD: 140
+  JUST: 80,
+  GREAT: 150,
+  GOOD: 220
 };
+
+const MIN_BASE_APPROACH_MS = 1800; // 노트 속도를 여유 있게 늦추고 더 일찍 출발
 
 const el = (id) => document.getElementById(id);
 const canvas = el("gameCanvas");
@@ -28,7 +30,7 @@ const game = {
   charts: [],
   chart: null,
   mode: "1p",
-  audioMode: "mp3", // "demo" | "mp3"
+  difficulty: "normal", // "normal" | "easy"
   audioUrl: null,
   audioCtx: null,
   offsetMs: 0,
@@ -37,8 +39,8 @@ const game = {
   startPerfMs: 0,
   currentMs: 0,
   durationMs: 10000,
-  approachMs: 1300,
-  demoBeatMs: 60000 / 128,
+  baseApproachMs: MIN_BASE_APPROACH_MS,
+  approachMs: MIN_BASE_APPROACH_MS,
 
   hitObjects: [],
   chainGroups: [],
@@ -52,13 +54,11 @@ const game = {
   players: {
     bottom: createPlayerStats(),
     top: createPlayerStats()
-  },
-
-  lastSynthStep: -1
+  }
 };
 
 // ==========================================
-// 2. Web Audio 타격음 & 내장 신스 BGM (audio === "__DEMO_SYNTH__" 일 때만 사용)
+// 2. Web Audio 타격음
 // ==========================================
 function ensureAudioCtx() {
   if (!game.audioCtx) {
@@ -109,61 +109,8 @@ function playHitSound(kind = "normal", isTopZone = false) {
   osc.stop(now + 0.085);
 }
 
-function updateDemoSynth(nowMs) {
-  if (game.audioMode !== "demo" || !game.isPlaying) return;
-  const stepMs = game.demoBeatMs / 2;
-  if (nowMs < 1800) return;
-  const step = Math.floor((nowMs - 1800) / stepMs);
-  if (step <= game.lastSynthStep || step > 90) return;
-  game.lastSynthStep = step;
-
-  const actx = ensureAudioCtx();
-  const t = actx.currentTime;
-
-  if (step % 2 === 0) {
-    const osc = actx.createOscillator();
-    const g = actx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(135, t);
-    osc.frequency.exponentialRampToValueAtTime(42, t + 0.11);
-    g.gain.setValueAtTime(0.24, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
-    osc.connect(g);
-    g.connect(actx.destination);
-    osc.start(t);
-    osc.stop(t + 0.14);
-  } else {
-    const osc = actx.createOscillator();
-    const g = actx.createGain();
-    osc.type = "square";
-    osc.frequency.setValueAtTime(4200, t);
-    g.gain.setValueAtTime(0.025, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
-    osc.connect(g);
-    g.connect(actx.destination);
-    osc.start(t);
-    osc.stop(t + 0.035);
-  }
-
-  const scale = [261.63, 329.63, 392.0, 493.88, 523.25, 392.0, 329.63, 293.66];
-  const bar = Math.floor(step / 8) % 4;
-  const transpose = [1, 1.122, 1.26, 1.335][bar];
-  const freq = scale[step % scale.length] * transpose;
-
-  const osc = actx.createOscillator();
-  const g = actx.createGain();
-  osc.type = "triangle";
-  osc.frequency.setValueAtTime(freq, t);
-  g.gain.setValueAtTime(0.08, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-  osc.connect(g);
-  g.connect(actx.destination);
-  osc.start(t);
-  osc.stop(t + 0.19);
-}
-
 // ==========================================
-// 3. 채보 파싱 & 자동 랠리 페어링 / 1->N 분열
+// 3. 채보 파싱, 쉬움 난이도 축소 & 자동 랠리 페어링
 // ==========================================
 function pickDiagonalStartPos(destPos, idx, bounce) {
   const p = destPos ?? 0.5;
@@ -182,45 +129,62 @@ function pickDiagonalStartPos(destPos, idx, bounce) {
 
 function normalizeChartNotes(rawNotes) {
   const hasExplicitTop = rawNotes.some((n) => n.side === "top");
+  let expanded;
+
   if (hasExplicitTop) {
-    return rawNotes.map((n) => ({ ...n, side: n.side || "bottom" }));
+    expanded = rawNotes.map((n) => ({ ...n, side: n.side || "bottom" }));
+  } else {
+    expanded = [];
+    rawNotes.forEach((n, idx) => {
+      expanded.push({ ...n, side: "bottom" });
+
+      const mirrorZone =
+        n.zone === "front_left" ? "front_right" : n.zone === "front_right" ? "front_left" : n.zone;
+      const mirrorBounce =
+        n.bounce === "left" ? "right" : n.bounce === "right" ? "left" : "none";
+      const mirrorPos = typeof n.pos === "number" ? Number((1 - n.pos).toFixed(2)) : 0.5;
+
+      const mirrored = {
+        ...n,
+        id: `${n.id || idx}_p2`,
+        side: "top",
+        zone: mirrorZone,
+        pos: mirrorPos,
+        bounce: mirrorBounce
+      };
+
+      if (n.type === "multi" && Array.isArray(n.targets)) {
+        mirrored.targets = n.targets.map((t) => ({
+          ...t,
+          zone: t.zone === "front_left" ? "front_right" : t.zone === "front_right" ? "front_left" : t.zone,
+          pos: typeof t.pos === "number" ? Number((1 - t.pos).toFixed(2)) : 0.5,
+          bounce: t.bounce === "left" ? "right" : t.bounce === "right" ? "left" : "none"
+        }));
+      }
+      expanded.push(mirrored);
+    });
   }
 
-  const expanded = [];
-  rawNotes.forEach((n, idx) => {
-    expanded.push({ ...n, side: "bottom" });
+  // 쉬움 난이도: 각 진영(bottom / top)별로 시간순 정렬 후 절반(짝수 인덱스)만 유지
+  if (game.difficulty === "easy") {
+    const bottomNotes = expanded
+      .filter((n) => n.side === "bottom")
+      .sort((a, b) => a.timeMs - b.timeMs)
+      .filter((_, idx) => idx % 2 === 0);
 
-    const mirrorZone =
-      n.zone === "front_left" ? "front_right" : n.zone === "front_right" ? "front_left" : n.zone;
-    const mirrorBounce =
-      n.bounce === "left" ? "right" : n.bounce === "right" ? "left" : "none";
-    const mirrorPos = typeof n.pos === "number" ? Number((1 - n.pos).toFixed(2)) : 0.5;
+    const topNotes = expanded
+      .filter((n) => n.side === "top")
+      .sort((a, b) => a.timeMs - b.timeMs)
+      .filter((_, idx) => idx % 2 === 0);
 
-    const mirrored = {
-      ...n,
-      id: `${n.id || idx}_p2`,
-      side: "top",
-      zone: mirrorZone,
-      pos: mirrorPos,
-      bounce: mirrorBounce
-    };
-
-    if (n.type === "multi" && Array.isArray(n.targets)) {
-      mirrored.targets = n.targets.map((t) => ({
-        ...t,
-        zone: t.zone === "front_left" ? "front_right" : t.zone === "front_right" ? "front_left" : t.zone,
-        pos: typeof t.pos === "number" ? Number((1 - t.pos).toFixed(2)) : 0.5,
-        bounce: t.bounce === "left" ? "right" : t.bounce === "right" ? "left" : "none"
-      }));
-    }
-    expanded.push(mirrored);
-  });
+    return [...bottomNotes, ...topNotes];
+  }
 
   return expanded;
 }
 
 function buildRallyLinks(objs) {
-  const WINDOW_MS = 420;
+  const WINDOW_MS = 500;
   const MAX_SPLIT = 3;
 
   for (const obj of objs) {
@@ -244,7 +208,7 @@ function buildRallyLinks(objs) {
     for (const A of sorted) {
       if (A.side === B.side) continue;
       const aRefTime = A.isLong ? A.endMs : A.timeMs;
-      if (aRefTime > B.timeMs - 350) continue;
+      if (aRefTime > B.timeMs - (JUDGE.GOOD + 300)) continue;
 
       const diff = Math.abs(aRefTime - idealSpawn);
       if (diff > WINDOW_MS) continue;
@@ -278,37 +242,40 @@ function launchChildrenOf(parentObj, nowMs) {
   for (const child of parentObj.children) {
     if (child.launched) continue;
     child.launched = true;
-    const launchMs = Math.min(nowMs, child.timeMs - 260);
+    const launchMs = Math.min(nowMs, child.timeMs - 300);
     child.actualLaunchMs = launchMs;
-    child.flightDurationMs = Math.max(260, child.timeMs - launchMs);
+    child.flightDurationMs = Math.max(300, child.timeMs - launchMs);
   }
+}
+
+function updateApproachSpeed() {
+  // 쉬움 난이도는 75% 속도 -> 이동 시간(approachMs)을 4/3배로 늘려 더 일찍 출발
+  game.approachMs =
+    game.difficulty === "easy"
+      ? Math.round(game.baseApproachMs / 0.75)
+      : game.baseApproachMs;
 }
 
 function loadChartData(chartObj) {
   if (!chartObj) return;
   game.chart = chartObj;
-  game.approachMs = Math.max(400, Number(chartObj.meta?.approachMs) || 1300);
-  game.demoBeatMs = 60000 / (Number(chartObj.meta?.bpm) || 128);
+  game.baseApproachMs = Math.max(MIN_BASE_APPROACH_MS, Number(chartObj.meta?.approachMs) || MIN_BASE_APPROACH_MS);
+  updateApproachSpeed();
 
   const audioPath = chartObj.meta?.audio;
-  if (audioPath === "__DEMO_SYNTH__") {
-    game.audioMode = "demo";
-  } else if (typeof audioPath === "string" && audioPath.trim()) {
-    game.audioMode = "mp3";
+  if (typeof audioPath === "string" && audioPath.trim()) {
     audioEl.src = audioPath;
   }
 
   el("overlayTitle").textContent = chartObj.meta?.title || "Untitled";
-  el("overlayDesc").textContent =
-    game.audioMode === "demo"
-      ? "내장 신스 BGM으로 바로 플레이할 수 있습니다."
-      : `오디오 경로: ${audioPath || "미지정 (상단에서 MP3를 불러오세요)"}`;
+  el("overlayDesc").textContent = `오디오 경로: ${audioPath || "미지정 (좌측에서 MP3를 불러오세요)"}`;
 
   resetGameState();
 }
 
 function buildHitObjects() {
   if (!game.chart) return;
+  updateApproachSpeed();
   const rawNotes = normalizeChartNotes(game.chart.notes || []).sort((a, b) => a.timeMs - b.timeMs);
   const objs = [];
   const chains = [];
@@ -453,7 +420,6 @@ function resetGameState() {
   game.isPlaying = false;
   game.isFinished = false;
   game.currentMs = 0;
-  game.lastSynthStep = -1;
   game.activePointers.clear();
   game.ripples = [];
   game.popups = [];
@@ -478,7 +444,7 @@ function startGame() {
   game.isPlaying = true;
   game.startPerfMs = performance.now() - game.currentMs;
 
-  if (game.audioMode === "mp3" && audioEl.src) {
+  if (audioEl.src) {
     audioEl.currentTime = game.currentMs / 1000;
     audioEl.play().catch(() => {});
   }
@@ -487,7 +453,7 @@ function startGame() {
 
 function pauseGame() {
   game.isPlaying = false;
-  if (game.audioMode === "mp3") audioEl.pause();
+  audioEl.pause();
   el("btnStart").textContent = "계속";
 }
 
@@ -765,10 +731,19 @@ function updateGameLogic(dtSec) {
   const geom = getGeom();
 
   for (const obj of game.hitObjects) {
-    if (!obj.launched && nowMs >= obj.timeMs - game.approachMs + JUDGE.GOOD + 80) {
-      obj.launched = true;
-      obj.actualLaunchMs = Math.min(nowMs, obj.timeMs - 260);
-      obj.flightDurationMs = Math.max(260, obj.timeMs - obj.actualLaunchMs);
+    if (!obj.launched) {
+      const parentWaiting = obj.parent && obj.parent.state === "pending";
+      const parentDeadline = obj.parent
+        ? (obj.parent.isLong ? obj.parent.endMs : obj.parent.timeMs) + JUDGE.GOOD
+        : obj.timeMs - game.approachMs + JUDGE.GOOD;
+
+      if (!parentWaiting || nowMs >= parentDeadline) {
+        if (nowMs >= obj.timeMs - game.approachMs + JUDGE.GOOD) {
+          obj.launched = true;
+          obj.actualLaunchMs = Math.min(nowMs, obj.timeMs - 300);
+          obj.flightDurationMs = Math.max(300, obj.timeMs - obj.actualLaunchMs);
+        }
+      }
     }
 
     if (!obj.launched) continue;
@@ -850,7 +825,7 @@ function updateGameLogic(dtSec) {
 function finishGame() {
   game.isPlaying = false;
   game.isFinished = true;
-  if (game.audioMode === "mp3") audioEl.pause();
+  audioEl.pause();
 
   const p1 = game.players.bottom;
   const p2 = game.players.top;
@@ -915,10 +890,12 @@ function drawTopPad(pad, sideColor, side) {
   ctx.restore();
 }
 
-function drawPuck(x, y, r, side, isTopTarget, isMulti, isHolding, angle, nowSec) {
+function drawPuck(x, y, r, side, isTopTarget, isMulti, isHolding, angle, nowSec, alpha = 1) {
   const mainColor = side === "bottom" ? "#38bdf8" : "#f472b6";
 
   ctx.save();
+  ctx.globalAlpha = Math.max(0.15, Math.min(1, alpha));
+
   if (isHolding) {
     ctx.shadowColor = "#fde047";
     ctx.shadowBlur = 22;
@@ -1066,7 +1043,7 @@ function drawGame() {
     for (const m of members) {
       if (m.state !== "pending" || !m.launched) continue;
       const prog = getNoteProgress(m, nowMs);
-      if (prog >= 0 && prog <= 1.1) {
+      if (prog >= 0 && nowMs <= m.timeMs + JUDGE.GOOD) {
         visiblePts.push(getNotePositionAndAngle(m, prog, geom));
       }
     }
@@ -1090,10 +1067,10 @@ function drawGame() {
       const flightMs = obj.flightDurationMs || game.approachMs;
       const progStart = obj.state === "holding" ? 1 : getNoteProgress(obj, nowMs);
       const progEnd = 1 - (obj.endMs - nowMs) / flightMs;
-      if (progEnd > 1.05 || progStart < 0) continue;
+      if (progStart < 0 || nowMs > obj.endMs + JUDGE.GOOD) continue;
 
-      const pA = Math.max(0, Math.min(1, progEnd));
-      const pB = Math.max(0, Math.min(1, progStart));
+      const pA = Math.max(0, progEnd);
+      const pB = Math.max(0, obj.state === "holding" ? 1 : progStart);
 
       const steps = 16;
       ctx.save();
@@ -1117,15 +1094,18 @@ function drawGame() {
       ctx.restore();
 
       const head = getNotePositionAndAngle(obj, pB, geom);
-      drawPuck(head.x, head.y, geom.noteR, obj.side, isTopTarget, obj.isMulti, obj.state === "holding", head.angle, nowSec);
+      drawPuck(head.x, head.y, geom.noteR, obj.side, isTopTarget, obj.isMulti, obj.state === "holding", head.angle, nowSec, 1);
       continue;
     }
 
     const prog = getNoteProgress(obj, nowMs);
-    if (prog < 0 || prog > 1.12) continue;
+    if (prog < 0 || nowMs > obj.timeMs + JUDGE.GOOD) continue;
 
+    // 멈춤 없이 등속도로 선을 통과하며 늦은 판정 구간에서는 서서히 페이드아웃
+    const lateMs = Math.max(0, nowMs - obj.timeMs);
+    const alpha = lateMs > 0 ? 1 - (lateMs / JUDGE.GOOD) * 0.75 : 1;
     const pos = getNotePositionAndAngle(obj, prog, geom);
-    drawPuck(pos.x, pos.y, geom.noteR, obj.side, isTopTarget, obj.isMulti, false, pos.angle, nowSec);
+    drawPuck(pos.x, pos.y, geom.noteR, obj.side, isTopTarget, obj.isMulti, false, pos.angle, nowSec, alpha);
   }
 
   for (const rp of game.ripples) {
@@ -1164,12 +1144,11 @@ function loop(now) {
   lastFrameTime = now;
 
   if (game.isPlaying) {
-    if (game.audioMode === "mp3" && audioEl.src && !audioEl.paused) {
+    if (audioEl.src && !audioEl.paused) {
       game.currentMs = audioEl.currentTime * 1000;
     } else {
       game.currentMs = now - game.startPerfMs;
     }
-    updateDemoSynth(game.currentMs);
     updateGameLogic(dtSec);
   }
 
@@ -1206,7 +1185,6 @@ function refreshSongSelect(selectIndex = 0) {
 
 function initChartRegistry() {
   const list = Array.isArray(window.REFLEC_CHARTS) ? [...window.REFLEC_CHARTS] : [];
-  // 기존 에디터 포맷(window.SONG_CHART_A)을 <script>로 넣은 경우도 자동 인식
   if (window.SONG_CHART_A) {
     list.push(window.SONG_CHART_A);
   }
@@ -1223,6 +1201,11 @@ el("songSelect").addEventListener("change", (e) => {
 
 el("modeSelect").addEventListener("change", (e) => {
   game.mode = e.target.value === "2p" ? "2p" : "1p";
+  resetGameState();
+});
+
+el("difficultySelect").addEventListener("change", (e) => {
+  game.difficulty = e.target.value === "easy" ? "easy" : "normal";
   resetGameState();
 });
 
@@ -1278,7 +1261,6 @@ el("audioFileInput").addEventListener("change", (e) => {
   if (game.audioUrl) URL.revokeObjectURL(game.audioUrl);
   game.audioUrl = URL.createObjectURL(file);
   audioEl.src = game.audioUrl;
-  game.audioMode = "mp3";
   audioEl.addEventListener(
     "loadedmetadata",
     () => {
